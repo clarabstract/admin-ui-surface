@@ -79,7 +79,9 @@ AdminRefusal:
 # is the writer's own.
 # Clara approved it as it stood in eb53a13. What it says since then on
 # running an operation, reading a record's state and the ID guess is
-# the writer's own, from the review findings Clara agreed with.
+# the writer's own, from the review findings Clara agreed with. Clara
+# decided one part on 2026-12-23, that a state the page can't read is
+# shown as unknown: "I see I see yes re state unknown".
 AdminDescription:
   origin: own
 AdminUiSetupError:
