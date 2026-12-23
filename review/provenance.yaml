@@ -77,6 +77,9 @@ AdminRefusal:
 # operation or refersTo needs, because in production a caller can't
 # read the schema. The rest, such as actsOn, allowedIn and findById,
 # is the writer's own.
+# Clara approved it as it stood in eb53a13. What it says since then on
+# running an operation, reading a record's state and the ID guess is
+# the writer's own, from the review findings Clara agreed with.
 AdminDescription:
   origin: own
 AdminUiSetupError:

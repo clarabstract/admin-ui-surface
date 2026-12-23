@@ -210,19 +210,19 @@
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "Shape and the actsOn, allowedIn and findById rules are the writer's own; what is left out per caller is security's and not rated"
+          "why": "Recorded as the writer's own apart from what security left out per caller; record-state, record-ID and answer-reading rules came from findings"
         },
         "uncertainty": {
           "value": "medium",
-          "why": "actsOn, allowedIn and findById are inferred by heuristics with no cited source; declaring the acted-on record outright was an alternative"
+          "why": "Call format matches graphql-surface; which field gives state, hiding actions when unreadable and keeping the name-based ID guess had alternatives"
         },
         "impact": {
-          "value": "medium",
-          "why": "A wrong rule hides actions or offers them on the wrong records, and the page is built on this shape; calls are still checked"
+          "value": "high",
+          "why": "The page and its fake are built on this contract, and a wrong record rule can offer an action, destructive included, on the wrong record"
         },
         "leverage": {
           "value": "high",
-          "why": "Decides which actions a person sees on which records and what the React page has to draw from"
+          "why": "Decides which actions a person sees on which records, whose label they see, and what the React page draws from"
         }
       },
       "specialist": null,
