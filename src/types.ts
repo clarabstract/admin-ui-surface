@@ -90,13 +90,21 @@ export interface SignInApp {
  *   keeps the token in memory and never sends it to the service,
  *   and what a person may do never comes from it.
  * - The one return address is the page's own origin followed by
- *   `ADMIN_UI_PATHS.signInReturn`, exactly, for signing in and for
- *   coming back after signing out. The deployment setup registers
- *   that address and no other, with no wildcard.
- * - On return the page takes `code` and `state` out of the address
- *   before it does anything else. If it then goes back to where the
- *   person was, that is a path under `/admin/` on its own origin and
- *   nothing else.
+ *   `ADMIN_UI_PATHS.signInReturn`: exactly that for signing in,
+ *   and that with only `?state=` and a value after it for coming
+ *   back after signing out. The deployment setup registers that
+ *   address and no other, with no wildcard.
+ * - To sign out, the page lets go of its tokens and then sends the
+ *   whole tab to `/v2/logout` with the app's client ID and, as
+ *   `returnTo`, the return address with a fresh `state`. It sends
+ *   no token, no hint and no `federated`. Signing out at the issuer
+ *   counts as done only when the tab is back with that `state`,
+ *   which counts once.
+ * - On return, from signing in or from signing out, the page takes
+ *   `code`, `state`, `error` and `error_description` out of the
+ *   address before it does anything else. If it then goes back to
+ *   where the person was, that is a path under `/admin/` on its own
+ *   origin and nothing else.
  *
  * @spec(partly: "framework-runtime:requirements.auth.valid-token")
  * @spec(partly: "framework-runtime:requirements.admin.sign-in-not-borrowed")
