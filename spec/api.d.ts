@@ -402,6 +402,36 @@ export interface AdminRefusal {
  * It helps the page and guards nothing: the runner checks every call
  * again.
  *
+ * **Running an operation.** The page sends a POST to `/graphql` on
+ * its own origin, with the token as a bearer token and `tenantId` in
+ * jwt-tenant-auth's `TENANT_HEADER`. The body is
+ * `application/json`, an object of two members, and never holds a
+ * `query`:
+ *
+ * - `variables`: the arguments, by name.
+ * - `extensions`: `{ "persistedQuery": { "version": 1,
+ *   "sha256Hash": "<documentId>" } }`. The ID goes there as it is.
+ *   It isn't a hash.
+ *
+ * `AdminOperation` says how to read the answer.
+ *
+ * **Reading a record.** An object in an answer is a record of an
+ * entity when its type's `refersTo` is that entity and it has an
+ * `id`, which is the record's ID. No other object is a record.
+ *
+ * A record's state in a lifecycle is in the first field of its type,
+ * in the order of `fields`, that isn't a list and where both hold:
+ *
+ * - The field's `refersTo` is that lifecycle of the record's own
+ *   entity, or the property of that entity that holds it.
+ * - The field's type is an enum whose `refersTo` is that same
+ *   lifecycle.
+ *
+ * The state is the one that the `refersTo` of the enum value names.
+ * The state can't be read when there is no such field, when the
+ * answer doesn't hold it, as in a link, when it is null, or when its
+ * value refers to no state.
+ *
  * Every description, meaning and label text is the author's words,
  * shown as plain text. It holds no record's data. Names in
  * kebab-case are the entity specs' keys, as in the runner's
@@ -464,6 +494,17 @@ export interface AdminOperation {
    */
   readonly document: string;
   /**
+   * Each field that `document` gives an alias, which only a declared
+   * error or something inside one can have. In the answer the field
+   * `field` of an object of the type `type` is under `responseKey`.
+   * Every other field is under its own name. Usually empty.
+   */
+  readonly aliases: readonly {
+    readonly type: string;
+    readonly field: string;
+    readonly responseKey: string;
+  }[];
+  /**
    * In schema order, then `idempotencyKey` if it takes one. Each is
    * a variable of the document, of the same name.
    */
@@ -485,7 +526,27 @@ export interface AdminOperation {
   readonly argumentsSchema: JsonSchema;
   /** The type it returns, as the schema writes it: `ItemPage!`. */
   readonly returns: string;
-  /** The fields that come back, nested, as the runner gives them. */
+  /**
+   * The fields that come back, nested, as the runner gives them. It
+   * describes the runner's `result`. The GraphQL answer to
+   * `document` has the operation's value in `data`, under the
+   * operation's name, and differs from the shape in three ways:
+   *
+   * - A `link` is an object with only `id`, not a string. In a list
+   *   of links, each item is one.
+   * - For an operation that returns an entity directly, the value is
+   *   null when the record wasn't found, even where the shape says
+   *   it is never null. A payload says so in its own errors.
+   * - A field in `aliases` is under its `responseKey`.
+   *
+   * An answer with `errors` in place of `data` is a call that was
+   * refused or failed, and has no value to read. Its HTTP status may
+   * be other than 200, so the page goes by `extensions.code` of the
+   * first of `errors`, one of the `graphql` codes in the runner's
+   * `OUTCOME_CODES`. Only the one for `unauthenticated` means that
+   * the person has to sign in again. It never lists tenants, as an
+   * `AdminRefusal` can.
+   */
   readonly responseShape: ResponseShape;
   /**
    * The existing record it acts on, or `null` when the schema and
@@ -507,6 +568,11 @@ export interface AdminOperation {
    * depth, the fields of an argument that is an input object, but
    * nothing in a list. When there isn't exactly one, `actsOn` is
    * `null`.
+   *
+   * Taking `id` for the record's own ID is a guess. Where it is
+   * another entity's ID, the service's author gives the argument or
+   * field a `@spec` `path` to that entity. With any `path` to
+   * something else than the record's entity, the guess isn't made.
    */
   readonly actsOn: {
     readonly entity: string;
@@ -520,8 +586,11 @@ export interface AdminOperation {
      * lifecycles the operation runs a transition of: each state one
      * of those transitions leaves from, in the lifecycle's order.
      * The operation is offered on a record that is in one of
-     * `states` in every lifecycle listed. Empty when no state
-     * matters.
+     * `states` in every lifecycle listed. It isn't offered on one
+     * whose state in any of them can't be read. Where the page would
+     * otherwise offer it, it then says that the record's state is
+     * unknown and names the operation held back, which the person
+     * can still run from its own form. Empty when no state matters.
      */
     readonly allowedIn: readonly {
       readonly lifecycle: string;
@@ -623,8 +692,15 @@ export interface AdminEntity {
    * run.
    *
    * It is the first query in schema order whose `actsOn` is this
-   * entity, that needs no value but the ID, and that returns a field
-   * for every property in the label.
+   * entity, that needs no value but the ID, and that returns `id`
+   * and a field for every property in the label.
+   *
+   * Such a query can still return another record than the one asked
+   * for, such as an item's parent. So the page uses an answer only
+   * when its `id` is the ID it asked for, whatever the case of the
+   * letters, and otherwise shows the ID. An author with such a query
+   * puts the one that finds the record itself before it in the
+   * schema.
    */
   readonly findById: {
     /** The query's name. */
