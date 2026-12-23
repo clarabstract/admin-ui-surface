@@ -84,7 +84,10 @@ export type PageFiles = { readonly [path: string]: PageFile };
 export interface SignInApp {
   /**
    * One of the token check's `trustedIssuers`, written exactly the
-   * same.
+   * same, which `signInProblems` checks. The page can sign in only
+   * when it is also an Auth0 tenant or its custom domain, written
+   * `https://<domain>/`. Nothing here checks that, and in
+   * development and test mode it may be a local http issuer.
    */
   readonly issuer: string;
   /** The app's client ID, a non-empty string. */
@@ -98,16 +101,20 @@ export interface SignInApp {
  *
  * With an `app`, the page signs in like this:
  *
- * - It reads `<issuer>.well-known/openid-configuration`, the issuer
- *   given a final `/` if it has none. It signs in only when that
- *   document's `issuer` is exactly `app.issuer` and its
- *   `authorization_endpoint` and `token_endpoint` are on the
- *   issuer's origin. An issuer that keeps either elsewhere can't be
- *   used.
+ * - It signs in at Auth0's own addresses, on the origin of
+ *   `app.issuer`: `/authorize`, `/oauth/token` and, for signing out,
+ *   `/v2/logout`. It reads no discovery document.
  * - It uses an authorization code flow with PKCE. The code challenge
  *   method is `S256`. The page sends a fresh `state` each time and
  *   takes a code only with the `state` it sent. It asks for
- *   `audience` and every one of `scopes`, and for no refresh token.
+ *   `audience`, every one of `scopes` and `openid`, and for no
+ *   refresh token.
+ * - `openid` only gets it an ID token, taken from `/oauth/token`.
+ *   The page signs in only when that token's `iss` is exactly
+ *   `app.issuer`, its `aud` is `app.clientId` and its `nonce` is the
+ *   fresh one the page sent. It doesn't check the signature. It
+ *   keeps the token in memory and never sends it to the service,
+ *   and what a person may do never comes from it.
  * - The one return address is the page's own origin followed by
  *   `ADMIN_UI_PATHS.signInReturn`, exactly, for signing in and for
  *   coming back after signing out. The deployment setup registers
