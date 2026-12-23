@@ -1,0 +1,89 @@
+format: https://github.com/clarabstract/solution-planner/blob/v0.3/references/solution-spec-format.md
+solution: framework-runtime
+
+components:
+  admin-ui-surface:
+    kind: library
+    action: build
+    purpose: >
+      Serves the admin UI for one service
+    owns:
+      - serving the page's files, which the host hands it, to anyone
+        without a token
+      - which issuer and app the page signs in with, and whether it
+        may take a token by hand
+      - checking the token before reading a request's body
+      - the description of the service the page draws, its form
+        included, given only to a caller with a valid token
+      - leaving out of it each operation the caller's roles and scopes
+        don't allow
+      - which argument of an operation says which record it acts on
+      - the ID each generated document is registered under, which no
+        document of the service's own can have
+      - which operations a record's lifecycle state allows
+      - each entity's label, and which query finds one of its records
+        by ID
+      - each generated document's text, for the page's own cache
+      - each argument's and returned field's name, order and type, as
+        the schema writes them
+      - the headers that keep other sites and foreign scripts out of
+        the page
+    does-not:
+      - run operations
+      - verify tokens itself
+      - draw anything
+      - add an operation, or a field to one, for the page's sake
+    requirements:
+      - requirements.admin.generated-from-contract
+      - requirements.admin.actions-on-records
+      - requirements.admin.records-by-label
+      - requirements.admin.forms-like-graphql
+      - requirements.admin.sign-in-not-borrowed
+      - requirements.auth.valid-token
+      - requirements.auth.refused-before-body
+    why-separate: >
+      A different trust boundary: it runs in the service and decides
+      what a caller is told, while the page runs in a browser. It can
+      be tested without one.
+
+connections:
+  host-mounts-admin-ui:
+    from: components.service-surfaces-host
+    to: components.admin-ui-surface
+    uses:
+      - handle a request for the page or its description
+      - get the generated documents to register, each with its ID
+    contract-owner: components.admin-ui-surface
+  admin-ui-reads-service:
+    from: components.admin-ui-surface
+    to: components.graphql-command-runner
+    uses:
+      - describe a service's operations, roles and scopes
+      - get each operation's generated response document
+      - get each entity's properties, lifecycles and label, and what
+        in the schema refers to them
+    contract-owner: components.graphql-command-runner
+  admin-ui-authenticates:
+    from: components.admin-ui-surface
+    to: components.jwt-tenant-auth
+    uses:
+      - authenticate a request's headers
+      - get the tenants the token lists
+    contract-owner: components.jwt-tenant-auth
+  admin-ui-refuses:
+    from: components.admin-ui-surface
+    to: components.node-http-refusal
+    uses: [refuse and close]
+    contract-owner: components.node-http-refusal
+  admin-ui-describes-inputs:
+    from: components.admin-ui-surface
+    to: components.graphql-input-json-schema
+    uses: [describe an operation's arguments]
+    contract-owner: components.graphql-input-json-schema
+  page-reads-description:
+    from: components.graphql-admin-ui
+    to: components.admin-ui-surface
+    uses:
+      - where and how to sign in
+      - the description of the service
+    contract-owner: components.admin-ui-surface

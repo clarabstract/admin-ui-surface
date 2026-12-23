@@ -1,0 +1,75 @@
+# Requirement statements of the framework-runtime solution, as its
+# statement script prints them. Statements only, never cases.
+admin:
+  actions-on-records: >
+    Wherever the admin page lists records, each one offers the
+    operations that act on it, with what identifies the record
+    already filled in. An operation that moves a record out of a
+    state it isn't in isn't offered on it. Where the schema and
+    entity specs don't say which record an operation acts on, the
+    operation still has its own form, and the person types the ID.
+  forms-like-graphql: >
+    On the admin page, an operation's form has the structure of the
+    query or mutation it runs, so a person who knows the schema
+    recognises it at a glance: the operation by its name, with its
+    arguments inside it, and inside those whatever the schema nests
+    there, then the fields that come back, nested the same way.
+    Names and order are the schema's. Each value's type shows in the
+    control that takes it, with a label where the control alone
+    doesn't tell. GraphQL's punctuation isn't copied, and the person
+    never has to write any.
+  generated-from-contract: >
+    A service has an admin page at its own address, where a
+    signed-in person can run by hand every operation their roles and
+    scopes allow, and is offered no other. The service's author
+    writes nothing for it: what it shows comes from the service's
+    schema and entity specs, and follows them when they change. It
+    adds nothing a caller couldn't do otherwise: a change no
+    operation makes can't be made there either. A service can turn
+    the page off, and has none where GraphQL is off.
+  records-by-label: >
+    The admin page calls every record by the label its entity spec
+    gives: in lists, when asking to confirm, and where another
+    record links to it. A linked record's label comes from a query
+    of the service's own that finds it by its ID. Without one the
+    person may run, or where a label comes out empty, the page shows
+    the ID.
+  sign-in-not-borrowed: >
+    Someone signed in on the admin page may hold every role a
+    service has. Nobody else can act through that sign-in or get
+    hold of it: not another website they visit, not a page that
+    frames this one, not the author of a text stored in a record,
+    and not whoever uses the browser after they sign out, unless
+    that browser is still signed in to the owner's Google account.
+    The service's own code, the page's own files and the token
+    issuer are trusted.
+auth:
+  refused-before-body: >
+    Someone without a valid token can't reach a service's request
+    parsers or make it do meaningful work. Nothing they send beyond
+    a request's headers is parsed or kept, on any surface, and they
+    are refused without the service waiting for, or asking for, the
+    rest. The same holds for a token that carries no user or lists
+    no tenant.
+  valid-token: >
+    Only a caller holding a token that one of the service's trusted
+    issuers issued for this service, and that is still in date, can
+    run an operation or learn anything from the service, on any
+    surface. The token travels as a bearer token in the
+    Authorization header and nowhere else. A request without a valid
+    one is refused as unauthenticated, in its surface's own form,
+    the same whether or not what it names exists. Only two things
+    are served without one: the login discovery document, and the
+    admin page's own files with where and how to sign in, which say
+    nothing else about the service. Nobody gets a token accepted by
+    forging it, by borrowing one meant for another issuer or another
+    service, by pointing the service at keys of their own, or by
+    making one that never lapses, and a key its issuer withdraws
+    stops working soon after. A service can't end up trusting
+    development keys by accident: unless it is explicitly started
+    for development or testing, it is in production. When the
+    service can't tell whether a token is good, because its issuer
+    can't be reached or its key may be new, the call fails as an
+    internal error and not as unauthenticated, so the caller retries
+    and doesn't log in again; and a caller can't make the service
+    pester an issuer for keys.
