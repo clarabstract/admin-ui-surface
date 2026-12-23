@@ -87,3 +87,10 @@ connections:
       - where and how to sign in
       - the description of the service
     contract-owner: components.admin-ui-surface
+  setup-follows-sign-in-rules:
+    from: components.service-deployment-setup
+    to: components.admin-ui-surface
+    uses:
+      - how the page signs in, which its app and the token issuer must
+        allow
+    contract-owner: components.admin-ui-surface
