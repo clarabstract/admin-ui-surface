@@ -1,0 +1,79 @@
+"""Rooms, and who has them when."""
+schema { query: Query mutation: Mutation }
+
+enum Role { MEMBER ADMIN CLEANER GUEST }
+
+"""A door code."""
+scalar DoorCode
+
+enum BookingStatus @spec(path: "entities.booking.lifecycles.status") {
+  """Asked for."""
+  REQUESTED
+  CONFIRMED
+  OVER
+}
+enum RoomKind @spec(path: "entities.room.properties.kind") { HALL OFFICE }
+enum Unused { A }
+
+type Site @spec(path: "entities.site") { id: ID! name: String! }
+type Room @spec(path: "entities.room") {
+  id: ID!
+  """What the door says."""
+  name: String!
+  kind: RoomKind!
+  site: Site!
+  code: DoorCode
+}
+type Booking @spec(path: "entities.booking") {
+  id: ID!
+  title: String!
+  room: Room!
+  alsoIn: [Room!]!
+  status: BookingStatus!
+  price: Money
+}
+type Money @spec(path: "value-types.money") { amount: Decimal! currency: String! }
+type Page @spec(path: "value-types.page") { items: [Booking!]! next: Cursor }
+
+input Slot { from: DateTime! nights: Int = 2 day: Date tags: [String!]! = ["a", "b"] kind: RoomKind = HALL note: String = null }
+input BookingRef { id: ID! slot: Slot }
+input ByRoom @oneOf { id: ID name: String }
+input RoomTarget { room: ID! @spec(path: "entities.room") }
+
+type Query {
+  roomNamed(name: String!): Room @allow(roles: [MEMBER])
+  """One with more to give than an ID."""
+  roomAt(id: ID!, on: Date!): Room @allow(roles: [MEMBER])
+  room(id: ID!, code: DoorCode, limit: Int! = 3): Room @allow(roles: [MEMBER, ADMIN])
+  roomAgain(id: ID!): Room @allow(roles: [MEMBER])
+  site(id: ID!): Site @allow(roles: [ADMIN])
+  bookings(after: Cursor, by: ByRoom): Page! @allow(roles: [MEMBER])
+  booking(ref: BookingRef!): Booking! @allow(roles: [MEMBER])
+  bookingOfRoom(id: ID! @spec(path: "entities.room")): Booking @allow(roles: [MEMBER])
+  bookingOfOther(id: ID! @spec(path: "value-types.other")): Booking @allow(roles: [MEMBER])
+  ping: String @allow(roles: [GUEST])
+}
+
+type Mutation {
+  confirm(id: ID!): BookingPayload! @effect(kind: WRITE, idempotent: true) @allow(roles: [MEMBER])
+    @spec(performs: ["entities.booking.lifecycles.status.transitions.confirm", "entities.booking.lifecycles.status.transitions.reopen"])
+  sweep(id: ID!): BookingPayload! @effect(kind: WRITE) @allow(roles: [CLEANER])
+    @spec(performs: ["entities.booking.lifecycles.status.transitions.run-out"])
+  book(roomId: ID! @spec(path: "entities.room"), id: ID!, slot: Slot!): BookingPayload! @effect(kind: WRITE) @allow(roles: [MEMBER])
+    @spec(creates: ["entities.booking"], changes: ["entities.booking.properties.title"])
+  repaint(target: RoomTarget!, id: ID!): RoomPayload! @effect(kind: WRITE) @allow(roles: [ADMIN])
+    @spec(changes: ["entities.room.properties.kind"])
+  move(id: ID!): RoomPayload! @effect(kind: WRITE) @allow(roles: [ADMIN])
+    @spec(changes: ["entities.room.properties.name", "entities.booking.properties.room"])
+  swap(a: ID! @spec(path: "entities.room"), b: ID! @spec(path: "entities.room"), id: ID!): RoomPayload! @effect(kind: WRITE) @allow(roles: [ADMIN])
+    @spec(changes: ["entities.room.properties.name"])
+  removeMany(ids: [ID!]!): RoomPayload! @effect(kind: DESTRUCTIVE) @allow(roles: [ADMIN])
+    @spec(removes: ["entities.room"])
+}
+
+type BookingPayload { booking: Booking errors: [BookingError!]! }
+union BookingError = NotFound | Taken | Shut
+type Taken implements Error { message: String! by: String! }
+type Shut implements Error { message: String! by: Int }
+type RoomPayload { room: Room errors: [RoomError!]! }
+union RoomError = NotFound

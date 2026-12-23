@@ -1,0 +1,29 @@
+entity: booking
+description: A room had for a while.
+label: "{properties.title}"
+properties:
+  title: { type: short-text, required: true }
+  room: { type: entities.room, required: true }
+  also-in: { type: entities.room }
+  status: { type: lifecycles.status }
+  price: { type: value-types.money }
+  cleaning: { type: lifecycles.cleaning }
+lifecycles:
+  status:
+    starts: states.requested
+    states:
+      requested: asked for
+      confirmed: agreed
+      over: done with
+    transitions:
+      reopen: { from: [states.confirmed], to: states.requested }
+      confirm: { from: [states.requested], to: states.confirmed }
+      cancel: { from: [states.confirmed], to: states.over }
+      run-out: { from: [states.confirmed], to: states.over, after: its last night }
+    final: [states.over]
+  cleaning:
+    starts: states.dirty
+    states: { dirty: not cleaned, clean: cleaned }
+    transitions:
+      clean: { from: [states.dirty], to: states.clean }
+    final: [states.clean]

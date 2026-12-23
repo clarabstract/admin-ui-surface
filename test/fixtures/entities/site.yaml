@@ -1,0 +1,5 @@
+entity: site
+description: A building.
+label: "{properties.name}"
+properties:
+  name: { type: short-text, required: true, sensitivity: confidential }

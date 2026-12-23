@@ -1,0 +1,46 @@
+{
+  "name": "admin-ui-surface",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Serves the admin UI of one service: the page's files, how to sign in, and a description of the operations a signed-in caller may run, behind the service's token check",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "typecheck": "tsc -p tsconfig.json",
+    "check-siblings": "node scripts/sibling-copies.mjs check",
+    "refresh-siblings": "node scripts/sibling-copies.mjs refresh && npm install",
+    "test": "npm run check-siblings && npm run build && npm run typecheck && node --test \"test/unit/*.test.ts\""
+  },
+  "peerDependencies": {
+    "graphql": "16.15.0",
+    "graphql-command-runner": "0.3.0",
+    "graphql-input-json-schema": "0.1.0",
+    "jwt-tenant-auth": "0.2.0",
+    "node-http-refusal": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "ajv": "8.20.0",
+    "graphql": "16.15.0",
+    "graphql-command-runner": "file:../graphql-command-runner",
+    "graphql-input-json-schema": "file:../graphql-input-json-schema",
+    "jwt-tenant-auth": "file:../jwt-tenant-auth",
+    "node-http-refusal": "file:../node-http-refusal",
+    "postgres": "4.1.1",
+    "typescript": "6.0.3"
+  }
+}

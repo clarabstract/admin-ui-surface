@@ -1,0 +1,8 @@
+entity: room
+description: A room.
+label: "{properties.name} at {properties.site}"
+properties:
+  name: { type: short-text, required: true }
+  kind: { type: one-of, values: [hall, office], required: true }
+  site: { type: entities.site, required: true }
+  code: { type: short-text }
