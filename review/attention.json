@@ -1,0 +1,259 @@
+{
+  "version": 1,
+  "reviewer": "clara",
+  "skill": "spec-component",
+  "scope": "admin-ui-surface",
+  "rated": "2026-12-23",
+  "items": {
+    "ADMIN_UI_PATHS": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "The writer chose the paths; only the single return address is part of a security decision elsewhere"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Conventional fixed paths that agree with how the surface and sign-in use them"
+        },
+        "impact": {
+          "value": "low",
+          "why": "Constants that callers import, so a change is made in one place and setup registers the address again"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Where a person finds the page is a small usability and product choice"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "PageFiles": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security approved the fixed file set and path rules; the page build limits follow the approved headers"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Rules are exact and match what the surface says it serves"
+        },
+        "impact": {
+          "value": "high",
+          "why": "Decides what can be served from the service origin"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides alone and covered the whole item"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "SignInDetails": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security approved how the page signs in, its endpoints, PKCE, state and return address"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Steps are exact and the later clarification is in the approved decision"
+        },
+        "impact": {
+          "value": "high",
+          "why": "A sign-in fault is at the highest stakes"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides alone and covered the whole item"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "signInProblems": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security approved the mode rule and that production needs a sign-in app"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Fails closed and agrees with the setup error"
+        },
+        "impact": {
+          "value": "high",
+          "why": "A wrong mode rule would weaken sign-in in production"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides alone and covered the whole item"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "adminDocuments": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security approved the reserved prefix and that registration grants nothing"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Refusal and ID rule are stated exactly"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Document IDs are a public contract, though one the setup regenerates"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides alone and covered the whole item"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "createAdminUiSurface": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security approved the options, including mode matching the token check"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Behaviour follows from the checks already listed"
+        },
+        "impact": {
+          "value": "high",
+          "why": "A mismatch with the token check would be at the highest stakes"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides alone and covered the whole item"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "AdminUiSurface": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security approved the answers, headers, body handling and logging"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Routing, refusals and failures are each stated, with the fixes recorded as decided"
+        },
+        "impact": {
+          "value": "high",
+          "why": "The request boundary of the admin UI, at the highest stakes"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides alone and covered the whole item"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "AdminRefusal": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security approved what a refused caller is told, including tenant IDs"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Two fields that mirror the token check"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "A small public shape that the page reads"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides alone and covered the whole item"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "AdminDescription": {
+      "factors": {
+        "decided": {
+          "value": "no",
+          "origin": "own",
+          "why": "Shape and the actsOn, allowedIn and findById rules are the writer's own; what is left out per caller is security's and not rated"
+        },
+        "uncertainty": {
+          "value": "medium",
+          "why": "actsOn, allowedIn and findById are inferred by heuristics with no cited source; declaring the acted-on record outright was an alternative"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "A wrong rule hides actions or offers them on the wrong records, and the page is built on this shape; calls are still checked"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Decides which actions a person sees on which records and what the React page has to draw from"
+        }
+      },
+      "specialist": null,
+      "level": "review",
+      "route": "reviewer",
+      "step": 3
+    },
+    "AdminUiSetupError": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security approved refusing to start on these problems, production without sign-in included"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Each check names its object and no setting value is repeated"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Error shape and check names that a host matches on"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides alone and covered the whole item"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    }
+  }
+}

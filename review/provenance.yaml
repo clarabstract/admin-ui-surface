@@ -1,0 +1,137 @@
+# Where each export of the contract came from. See spec-component's
+# SKILL.md, "Provenance record".
+ADMIN_UI_PATHS:
+  origin: own
+PageFiles:
+  origin: specialist
+  specialist: security
+  decision: approved; a fixed set copied at setup, with the path rules as written
+  why: no path reaches the file system, and no name can stand for a JSON path or a page address
+  checked:
+    - spec/api.draft.d.ts
+    - spec/conventions/security-conditions.md
+  date: 2026-12-23
+SignInDetails:
+  origin: specialist
+  specialist: security
+  decision: approved, also with MCP off; endpoints from the issuer's discovery document on its own origin, S256 and state, one exact return address
+  why: issuer, client ID, audience and scopes are in the address any visitor is sent to sign in at, so they are how to sign in
+  checked:
+    - spec/api.draft.d.ts
+    - spec/conventions/security-conditions.md
+    - spec/contracts/jwt-tenant-auth/api.d.ts
+    - spec/contracts/graphql-command-runner/api.d.ts
+  date: 2026-12-23
+signInProblems:
+  origin: specialist
+  specialist: security
+  decision: approved; anything but exactly development or test is production, which needs a sign-in app
+  why: it fails closed, and no message repeats a setting
+  checked:
+    - spec/api.draft.d.ts
+    - spec/conventions/security-conditions.md
+    - spec/contracts/jwt-tenant-auth/api.d.ts
+  date: 2026-12-23
+adminDocuments:
+  origin: specialist
+  specialist: security
+  decision: approved; the admin-ui prefix is kept for these, and a service's own document with it is refused
+  why: neither side can take the other's ID, and being registered grants nothing
+  checked:
+    - spec/api.draft.d.ts
+    - spec/conventions/security-conditions.md
+    - spec/contracts/graphql-command-runner/api.d.ts
+  date: 2026-12-23
+createAdminUiSurface:
+  origin: specialist
+  specialist: security
+  decision: approved; mode is the same value the token check was made with
+  why: a mismatch could offer the box for a token in production
+  checked:
+    - spec/api.draft.d.ts
+    - spec/conventions/security-conditions.md
+    - spec/contracts/jwt-tenant-auth/api.d.ts
+  date: 2026-12-23
+AdminUiSurface:
+  origin: specialist
+  specialist: security
+  decision: approved; the headers and policy as written, a request with a body ends its connection or stream, handle never rejects and logs only an error class
+  why: sign-in by redirect and calls to the service work, everything else is blocked, and nothing of a request or record reaches a log
+  checked:
+    - spec/api.draft.d.ts
+    - spec/conventions/security-conditions.md
+    - spec/contracts/jwt-tenant-auth/api.d.ts
+    - spec/contracts/node-http-refusal/connection.d.ts
+  date: 2026-12-23
+AdminRefusal:
+  origin: specialist
+  specialist: security
+  decision: approved; the tenant IDs go to a caller whose token is good and who must name one
+  why: they are the caller's own token's claims, and no role is given
+  checked:
+    - spec/api.draft.d.ts
+    - spec/contracts/jwt-tenant-auth/api.d.ts
+  date: 2026-12-23
+# Security decided what is left out for each caller, on 2026-12-23: a
+# listed lifecycle keeps its states but only the transitions a listed
+# operation or refersTo needs, because in production a caller can't
+# read the schema. The rest, such as actsOn, allowedIn and findById,
+# is the writer's own.
+AdminDescription:
+  origin: own
+AdminUiSetupError:
+  origin: specialist
+  specialist: security
+  decision: approved; production without a sign-in app is refused here too
+  why: the page can never run in production with no way to sign in
+  checked:
+    - spec/api.draft.d.ts
+    - spec/conventions/security-conditions.md
+  date: 2026-12-23
+finding:sign-in-endpoints-and-return-address-missing:
+  origin: specialist
+  specialist: security
+  decision: upheld; endpoints from the issuer's discovery document, used only if its issuer matches and both endpoints are on the issuer's origin; S256 and state; one exact return address, /admin/; code and state leave the address first, and going back stays under /admin/
+  why: one exact return address is the safest to register, and the policy doesn't limit leaving for the sign-in page, so the page has to check it
+  checked:
+    - spec/api.draft.d.ts
+    - spec/contracts/jwt-tenant-auth/api.d.ts
+    - spec/conventions/security-conditions.md
+    - framework-runtime:requirements.admin.sign-in-not-borrowed
+  date: 2026-12-23
+  of: QeWZXA72IBTUOzPe
+finding:listed-property-can-point-at-unlisted-entity:
+  origin: specialist
+  specialist: security
+  decision: upheld; a listed property's lifecycle is always listed, and a link may name an entity that isn't, whose records are then shown by ID
+  why: the key is part of a property a listed operation needs, so it tells the caller nothing more about operations
+  checked:
+    - spec/api.draft.d.ts
+    - spec/contracts/graphql-command-runner/api.d.ts
+    - spec/conventions/security-conditions.md
+  date: 2026-12-23
+  of: N06PBEZ7BaWZoLuF
+finding:body-on-http2-without-length:
+  origin: specialist
+  specialist: security
+  decision: upheld; a request has a body when it is chunked or states a length other than 0 on HTTP/1.1, and when its headers don't end the stream on HTTP/2, and the stream then ends with the answer
+  why: otherwise an HTTP/2 caller could keep a stream open after a 200 and send data nobody reads
+  checked:
+    - spec/api.draft.d.ts
+    - spec/contracts/node-http-refusal/request.d.ts
+    - spec/contracts/node-http-refusal/connection.d.ts
+    - framework-runtime:requirements.auth.refused-before-body
+  date: 2026-12-23
+  of: a-QmUxvenHykqnj1
+finding:failure-outside-token-check-open:
+  origin: specialist
+  specialist: security
+  decision: upheld; handle never rejects, the caller gets the 500 and the connection or stream closes, the log gets the error's class name only, and the description is built whole before any of it is written
+  why: it keeps tokens, request data and labels out of logs, and no half-written description can be read as a whole one
+  checked:
+    - spec/api.draft.d.ts
+    - spec/contracts/jwt-tenant-auth/api.d.ts
+    - spec/contracts/node-http-refusal/connection.d.ts
+    - spec/conventions/security-conditions.md
+  date: 2026-12-23
+  of: P82Xmmk3Kt6QMXqV
