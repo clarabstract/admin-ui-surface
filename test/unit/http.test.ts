@@ -24,12 +24,12 @@ const answers: Record<string, AuthenticateResult> = {
 const policy = (connect: string) =>
   `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src ${connect}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 
-function assertGuarded(answer: Answer, connect = "'self' https://example.eu.auth0.com") {
+function assertGuarded(answer: Answer, connect = "'self' https://example.eu.auth0.com", cacheControl = 'no-store') {
   const { headers } = answer;
   assert.equal(headers['content-security-policy'], policy(connect));
   assert.deepEqual(
     ['x-frame-options', 'x-content-type-options', 'referrer-policy', 'cross-origin-opener-policy', 'cross-origin-resource-policy', 'cache-control'].map((name) => headers[name]),
-    ['DENY', 'nosniff', 'no-referrer', 'same-origin', 'same-origin', 'no-store'],
+    ['DENY', 'nosniff', 'no-referrer', 'same-origin', 'same-origin', cacheControl],
   );
   assert.ok(!Object.keys(headers).some((name) => name.startsWith('access-control-') || name === 'set-cookie'));
 }
@@ -46,11 +46,23 @@ describe('what is served without a token', () => {
     }
     const script = await call(server.port, 'GET', '/admin/assets/main.js?v=1');
     assert.deepEqual([script.status, script.headers['content-type'], script.body], [200, 'text/javascript; charset=utf-8', '1']);
+    assertGuarded(script, undefined, 'max-age=31536000, immutable');
+    const head = await call(server.port, 'HEAD', '/admin/assets/main.js');
+    assert.deepEqual([head.status, head.headers['cache-control']], [200, 'max-age=31536000, immutable']);
+    // An address inside the page and a file that isn't there, both below assets/.
+    assertGuarded(await call(server.port, 'GET', '/admin/assets/bookings'));
+    assert.equal((await call(server.port, 'GET', '/admin/assets/none.js', 'none')).headers['cache-control'], 'no-store');
     const signIn = await call(server.port, 'GET', '/admin/sign-in.json');
     assert.equal(signIn.headers['content-type'], 'application/json');
     assert.deepEqual(JSON.parse(signIn.body), { app: { issuer: ISSUER, clientId: 'app-1', audience: 'https://rooms.example/', scopes: ['rooms:read', 'rooms:write'] }, tokenByHand: false });
     assertGuarded(signIn);
-    assert.equal(tokenCheck.calls, 0);
+    assert.equal(tokenCheck.calls, 1, 'only for the file that is not there');
+  });
+  it('lets browsers keep only the files whose own path starts with assets/', async () => {
+    const file = { contentType: 'image/svg+xml', body: 'x' };
+    await using server = await serve({ files: { 'index.html': file, 'icon.svg': file, 'other/assets/a.svg': file, 'assets/a.svg': file } });
+    const cached = async (path: string) => (await call(server.port, 'GET', `/admin/${path}`)).headers['cache-control'];
+    assert.deepEqual([await cached('icon.svg'), await cached('other/assets/a.svg'), await cached('assets/a.svg')], ['no-store', 'no-store', 'max-age=31536000, immutable']);
   });
   it('says when a token may be given by hand, and limits the page to the service with no app', async () => {
     await using server = await serve({ mode: 'development', signInApp: undefined });

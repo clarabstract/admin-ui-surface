@@ -30,8 +30,8 @@ export interface PageFile {
 
 /**
  * The page's built files, by their path below `/admin/`, such as
- * `index.html` and `assets/main.js`. This package takes them from
- * the host and knows nothing else of the page.
+ * `index.html` and `assets/main-CnU1f7Tg.js`. This package takes
+ * them from the host and knows nothing else of the page.
  *
  * - `index.html` has to be there. It is the page.
  * - A path is one or more names joined by `/`. A name is made of
@@ -41,6 +41,12 @@ export interface PageFile {
  *
  * `createAdminUiSurface` checks these three and each `contentType`.
  * It never looks at what is in a file.
+ *
+ * Browsers may keep a file whose path starts with `assets/` for up
+ * to a year without asking for it again. So its name has to change
+ * whenever its body or its `contentType` does, as a name with a hash
+ * of the body in it does. A file whose name stays the same belongs
+ * outside `assets/`. Nothing here checks that.
  *
  * The page has to work under the headers `AdminUiSurface` gives. So
  * it is built to be served from `/admin/`, holds no inline script or
@@ -247,7 +253,14 @@ export interface AdminUiSurfaceOptions {
  * | `Referrer-Policy` | `no-referrer` |
  * | `Cross-Origin-Opener-Policy` | `same-origin` |
  * | `Cross-Origin-Resource-Policy` | `same-origin` |
- * | `Cache-Control` | `no-store` |
+ * | `Cache-Control` | `no-store`, but for the files below |
+ *
+ * A 200 that gives a file whose own path in `files` starts with
+ * `assets/` has `Cache-Control: max-age=31536000, immutable`
+ * instead. So a browser that has loaded the page can usually load it
+ * again without fetching those files. A forced reload fetches them.
+ * `index.html` is always `no-store`, whatever address it is given
+ * at, so a new version of the page is seen at the next load.
  *
  * The policy holds these directives, and no other:
  *

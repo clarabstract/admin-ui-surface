@@ -8,6 +8,8 @@ const FILE_PATH = /^(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_-
 const PRINTABLE_ASCII = /^[ -~]+$/;
 const TAKEN: ReadonlySet<string> = new Set(['sign-in.json', 'description.json']);
 const PAGE = 'index.html';
+/** Files below it have names that change with what is in them. */
+const KEPT = 'assets/';
 
 export function pageFileProblems(files: PageFiles): AdminUiProblem[] {
   const given = Object.entries(files ?? {});
@@ -25,11 +27,13 @@ export function pageFileProblems(files: PageFiles): AdminUiProblem[] {
 export interface ServedFile {
   readonly contentType: string;
   readonly body: Uint8Array;
+  /** Whether browsers may keep it. */
+  readonly kept: boolean;
 }
 
 /** The files by their whole request path, copied, and the page itself. Only for files with no problem. */
 export function servedFiles(files: PageFiles): { readonly byPath: ReadonlyMap<string, ServedFile>; readonly page: ServedFile } {
-  const copy = ({ contentType, body }: PageFile): ServedFile => ({ contentType, body: typeof body === 'string' ? Buffer.from(body, 'utf8') : Uint8Array.from(body) });
-  const byPath = new Map(Object.entries(files).map(([path, file]) => [FILES_PREFIX + path, copy(file)]));
+  const copy = (path: string, { contentType, body }: PageFile): ServedFile => ({ contentType, body: typeof body === 'string' ? Buffer.from(body, 'utf8') : Uint8Array.from(body), kept: path.startsWith(KEPT) });
+  const byPath = new Map(Object.entries(files).map(([path, file]) => [FILES_PREFIX + path, copy(path, file)]));
   return { byPath, page: byPath.get(FILES_PREFIX + PAGE)! };
 }

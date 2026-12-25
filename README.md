@@ -32,7 +32,7 @@ const admin = createAdminUiSurface({
   service,    // the runner's description of the service
   tokenCheck, // the one token check every surface is given
   audience,   // what tokenCheck was made with
-  files,      // { 'index.html': { contentType, body }, 'assets/main.js': … }
+  files,      // { 'index.html': { contentType, body }, 'assets/main-CnU1f7Tg.js': … }; browsers keep what is in assets/ for a year
   signInApp,  // { issuer, clientId }, needed in production
   mode,       // 'development' or 'test'; anything else is production
   logger,     // { error, warn }; console by default

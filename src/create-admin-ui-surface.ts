@@ -14,6 +14,8 @@ import type { AdminRefusal, AdminUiSurface, AdminUiSurfaceOptions, SignInApp } f
 
 /** The most bytes the body of a 401 may have. */
 const MAX_UNAUTHENTICATED_BODY = 1024;
+/** Sent with a file that browsers may keep, in place of `no-store`. */
+const KEEP = { 'cache-control': 'max-age=31536000, immutable' };
 
 /** One answer, apart from the headers every answer has. */
 interface Answer {
@@ -172,7 +174,7 @@ export function createAdminUiSurface(options: AdminUiSurfaceOptions): AdminUiSur
     if (path === ADMIN_UI_PATHS.signIn) return signIn;
     if (path === ADMIN_UI_PATHS.description) return withCaller(req, path, (authenticated) => json(200, describe(authenticated)));
     const file = path === null ? undefined : (byPath.get(path) ?? (isPageAddress(path) ? page : undefined));
-    if (file) return { status: 200, headers: { 'content-type': file.contentType }, body: file.body };
+    if (file) return { status: 200, headers: { 'content-type': file.contentType, ...(file.kept ? KEEP : {}) }, body: file.body };
     return withCaller(req, path, () => ({ status: 404 }));
   }
 
