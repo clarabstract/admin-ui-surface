@@ -10,12 +10,16 @@ PageFiles:
   checked:
     - spec/api.draft.d.ts
     - spec/conventions/security-conditions.md
-  date: 2026-12-23
+  date: 2026-12-25
+  added: >-
+    2026-12-25, approved by security: a file under assets/ may be
+    kept by browsers for a year, so its name changes with its
+    content; nothing here checks it
 SignInDetails:
   origin: specialist
   specialist: security
-  decision: approved, also with MCP off; endpoints from the issuer's discovery document on its own origin, S256 and state, one exact return address
-  why: issuer, client ID, audience and scopes are in the address any visitor is sent to sign in at, so they are how to sign in
+  decision: approved, also with MCP off; Auth0's fixed addresses on the issuer's origin in place of discovery, for its SDK, which the person chose; S256, state and nonce, one registered return address, with a fresh state in its query after signing out through /v2/logout, and no hint, token or federated sent there; the ID token's iss, aud and nonce are checked, and it never decides access; the Auth0 issuer form is documented, not checked at setup
+  why: issuer, client ID, audience and scopes are in the address any visitor is sent to sign in at, so they are how to sign in; fixed addresses lose nothing discovery protected, and every wrong issuer form fails closed
   checked:
     - spec/api.draft.d.ts
     - spec/conventions/security-conditions.md
@@ -62,7 +66,10 @@ AdminUiSurface:
     - spec/conventions/security-conditions.md
     - spec/contracts/jwt-tenant-auth/api.d.ts
     - spec/contracts/node-http-refusal/connection.d.ts
-  date: 2026-12-23
+  date: 2026-12-25
+  added: >-
+    2026-12-25, approved by security: files under assets/ are sent
+    max-age=31536000, immutable; everything else stays no-store
 AdminRefusal:
   origin: specialist
   specialist: security
