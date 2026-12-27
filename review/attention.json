@@ -3,18 +3,18 @@
   "reviewer": "clara",
   "skill": "spec-component",
   "scope": "admin-ui-surface",
-  "rated": "2026-12-23",
+  "rated": "2026-12-26",
   "items": {
     "ADMIN_UI_PATHS": {
       "factors": {
         "decided": {
           "value": "no",
           "origin": "own",
-          "why": "The writer chose the paths; only the single return address is part of a security decision elsewhere"
+          "why": "The writer chose the paths; only the single return address is part of security decisions elsewhere"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Conventional fixed paths that agree with how the surface and sign-in use them"
+          "why": "Fixed conventional paths that agree with how both handlers and sign-in use them"
         },
         "impact": {
           "value": "low",
@@ -35,15 +35,40 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security approved the fixed file set and path rules; the page build limits follow the approved headers"
+          "why": "Security approved the fixed file set, path rules, size limits and what is asked for each time"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Rules are exact and match what the surface says it serves"
+          "why": "Rules are exact and agree with the page handler and setup checks"
         },
         "impact": {
           "value": "high",
-          "why": "Decides what can be served from the service origin"
+          "why": "Decides what is served from the service origin to anyone"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides alone and covered the whole item"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "PAGE_FILE_LIMIT": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security decided the limit for each copy and that a setup allows at most one"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Fixed numbers and the copy rule match the recorded decision"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Bounds what a flood costs; the numbers can be changed in a later version"
         },
         "leverage": {
           "value": "low",
@@ -60,11 +85,11 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security approved how the page signs in, its endpoints, PKCE, state and return address"
+          "why": "Security approved the scopes, refresh token handling and sign-out, with the rest as decided before"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Steps are exact and the later clarification is in the approved decision"
+          "why": "Each step is stated exactly"
         },
         "impact": {
           "value": "high",
@@ -85,7 +110,7 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security approved the mode rule and that production needs a sign-in app"
+          "why": "Security approved the mode rule, the need for a sign-in app and the size refusal"
         },
         "uncertainty": {
           "value": "low",
@@ -105,20 +130,45 @@
       "route": "reviewer",
       "step": 1
     },
-    "adminDocuments": {
+    "createAdminUiPage": {
       "factors": {
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security approved the reserved prefix and that registration grants nothing"
+          "why": "Security approved what it is given: files, sign-in settings, a logger, audience and scope names"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Refusal and ID rule are stated exactly"
+          "why": "Behaviour follows from checks listed elsewhere in the contract"
         },
         "impact": {
-          "value": "medium",
-          "why": "Document IDs are a public contract, though one the setup regenerates"
+          "value": "high",
+          "why": "Fixes what the part that needs no token can reach"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides alone and covered the whole item"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "AdminUiPage": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security approved the counter, the 503, the caching and when a connection ends"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "Each answer is stated and agrees with the recorded decision"
+        },
+        "impact": {
+          "value": "high",
+          "why": "Answers anyone without a token, at the highest stakes"
         },
         "leverage": {
           "value": "low",
@@ -135,15 +185,15 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security approved the options, including mode matching the token check"
+          "why": "Security approved that it takes only the description and a logger, and checks no token"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Behaviour follows from the checks already listed"
+          "why": "One options type and one error, both stated"
         },
         "impact": {
           "value": "high",
-          "why": "A mismatch with the token check would be at the highest stakes"
+          "why": "A token check in the wrong place would be at the highest stakes"
         },
         "leverage": {
           "value": "low",
@@ -160,15 +210,40 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security approved the answers, headers, body handling and logging"
+          "why": "Security approved taking the host decision, the refusals and when tenants are listed"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Routing, refusals and failures are each stated, with the fixes recorded as decided"
+          "why": "Routing, refusals and failures are each stated"
         },
         "impact": {
           "value": "high",
-          "why": "The request boundary of the admin UI, at the highest stakes"
+          "why": "The request boundary for everything that needs a token"
+        },
+        "leverage": {
+          "value": "low",
+          "why": "Security decides alone and covered the whole item"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 1
+    },
+    "answerAdminRefusal": {
+      "factors": {
+        "decided": {
+          "value": "yes",
+          "origin": "specialist",
+          "why": "Security approved that it answers a tenantless token with 400 and never lists tenants"
+        },
+        "uncertainty": {
+          "value": "low",
+          "why": "A table of five refusals that mirrors the token check"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "A small public function that the host builds on"
         },
         "leverage": {
           "value": "low",
@@ -185,11 +260,11 @@
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security approved what a refused caller is told, including tenant IDs"
+          "why": "Security approved that only a valid token with no tenant chosen is told tenant IDs and names"
         },
         "uncertainty": {
           "value": "low",
-          "why": "Two fields that mirror the token check"
+          "why": "Three fields that mirror the token check"
         },
         "impact": {
           "value": "medium",
@@ -208,34 +283,36 @@
     "AdminDescription": {
       "factors": {
         "decided": {
-          "value": "no",
-          "origin": "own",
-          "why": "Recorded as the writer's own apart from what security left out per caller; record-state, record-ID and answer-reading rules came from findings"
+          "value": "partly",
+          "origin": "told",
+          "quote": "Approved; I see I see yes re state unknown; Yep",
+          "date": "2026-12-23",
+          "why": "Approved, then given document text in place of an ID, the idempotent flag and tenant names"
         },
         "uncertainty": {
-          "value": "medium",
-          "why": "Call format matches graphql-surface; which field gives state, hiding actions when unreadable and keeping the name-based ID guess had alternatives"
+          "value": "low",
+          "why": "The additions follow the runner and token check contracts and the statement on group names; security agrees"
         },
         "impact": {
-          "value": "high",
-          "why": "The page and its fake are built on this contract, and a wrong record rule can offer an action, destructive included, on the wrong record"
+          "value": "medium",
+          "why": "The page and its fake are built on these fields, but nothing outside this stack depends on them"
         },
         "leverage": {
-          "value": "high",
-          "why": "Decides which actions a person sees on which records, whose label they see, and what the React page draws from"
+          "value": "medium",
+          "why": "The additions leave no product choice open beyond what the plan and called contracts fix"
         }
       },
       "specialist": null,
-      "level": "review",
+      "level": "skip",
       "route": "reviewer",
-      "step": 3
+      "step": 4
     },
     "AdminUiSetupError": {
       "factors": {
         "decided": {
           "value": "yes",
           "origin": "specialist",
-          "why": "Security approved refusing to start on these problems, production without sign-in included"
+          "why": "Security approved refusing production without sign-in, and oversized details or files"
         },
         "uncertainty": {
           "value": "low",

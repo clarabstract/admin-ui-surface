@@ -5,80 +5,111 @@ ADMIN_UI_PATHS:
 PageFiles:
   origin: specialist
   specialist: security
-  decision: approved; a fixed set copied at setup, with the path rules as written
-  why: no path reaches the file system, and no name can stand for a JSON path or a page address
+  decision: >-
+    approved; a fixed set copied at setup, with the path rules as before; index.html at most 2048 bytes, all files together at most half the limit; files outside assets/ are asked for each time
+  why: >-
+    every file path has a dot and none reaches the file system; index.html is small enough to stay outside the limit
   checked:
-    - spec/api.draft.d.ts
-    - spec/conventions/security-conditions.md
-  date: 2026-12-25
-  added: >-
-    2026-12-25, approved by security: a file under assets/ may be
-    kept by browsers for a year, so its name changes with its
-    content; nothing here checks it
+    - spec/api.d.ts
+    - src/page-files.ts
+  date: 2026-12-26
+PAGE_FILE_LIMIT:
+  origin: specialist
+  specialist: security
+  decision: >-
+    4 MiB in ten minutes for each copy, and a setup allows at most one copy; two for a short time while a new version takes over is accepted, more takes a new security decision
+  why: >-
+    the limit times the most copies has to stay within 4 MiB in ten minutes
+  checked:
+    - spec/api.d.ts
+    - framework-runtime:requirements.deploy.stays-free
+  date: 2026-12-26
 SignInDetails:
   origin: specialist
   specialist: security
-  decision: approved, also with MCP off; Auth0's fixed addresses on the issuer's origin in place of discovery, for its SDK, which the person chose; S256, state and nonce, one registered return address, with a fresh state in its query after signing out through /v2/logout, and no hint, token or federated sent there; the ID token's iss, aud and nonce are checked, and it never decides access; the Auth0 issuer form is documented, not checked at setup
-  why: issuer, client ID, audience and scopes are in the address any visitor is sent to sign in at, so they are how to sign in; fixed addresses lose nothing discovery protected, and every wrong issuer form fails closed
+  decision: >-
+    approved, with offline_access and the read, write and admin scopes always asked for; the refresh token stays in memory, only the newest is kept and a refused renewal signs out; signing out revokes first, waits at most 5 seconds and goes on; another service's open admin page stays signed in. The rest as decided on 2026-12-23
+  why: >-
+    signing out must not hang on the issuer, and what a shared issuer leaves open has to be said
   checked:
-    - spec/api.draft.d.ts
-    - spec/conventions/security-conditions.md
-    - spec/contracts/jwt-tenant-auth/api.d.ts
-    - spec/contracts/graphql-command-runner/api.d.ts
-  date: 2026-12-23
+    - spec/api.d.ts
+    - framework-runtime:requirements.admin.sign-in-not-borrowed
+  date: 2026-12-26
 signInProblems:
   origin: specialist
   specialist: security
-  decision: approved; anything but exactly development or test is production, which needs a sign-in app
-  why: it fails closed, and no message repeats a setting
+  decision: >-
+    approved; anything but exactly development or test is production, which needs a sign-in app; sign-in details over 2048 bytes are refused
+  why: >-
+    it fails closed, no message repeats a setting, and only the issuer's parsed origin reaches the policy
   checked:
-    - spec/api.draft.d.ts
-    - spec/conventions/security-conditions.md
-    - spec/contracts/jwt-tenant-auth/api.d.ts
-  date: 2026-12-23
-adminDocuments:
+    - spec/api.d.ts
+    - src/sign-in.ts
+  date: 2026-12-26
+createAdminUiPage:
   origin: specialist
   specialist: security
-  decision: approved; the admin-ui prefix is kept for these, and a service's own document with it is refused
-  why: neither side can take the other's ID, and being registered grants nothing
+  decision: >-
+    approved; it is given the files, the sign-in settings and a logger, and of the service only its audience and scope names
+  why: >-
+    with no schema, runner, token check or description there is nothing else to run or give out
   checked:
-    - spec/api.draft.d.ts
-    - spec/conventions/security-conditions.md
-    - spec/contracts/graphql-command-runner/api.d.ts
-  date: 2026-12-23
+    - spec/api.d.ts
+  date: 2026-12-26
+AdminUiPage:
+  origin: specialist
+  specialist: security
+  decision: >-
+    approved; one counter for all files, whole files counted, 503 for every file but index.html once the window is used up; no-cache and an ETag of the body, the content type and the policy outside assets/; the connection ends only after a request with a body or a 500
+  why: >-
+    a return from signing in is an address the browser never kept, so index.html has to be sent then too; an ETag of the body alone could keep an old policy in force
+  checked:
+    - spec/api.d.ts
+    - src/create-admin-ui-surface.ts
+  date: 2026-12-26
 createAdminUiSurface:
   origin: specialist
   specialist: security
-  decision: approved; mode is the same value the token check was made with
-  why: a mismatch could offer the box for a token in production
+  decision: >-
+    approved; it takes only the description and a logger, and checks no token
+  why: >-
+    the host's one token check is the only one
   checked:
-    - spec/api.draft.d.ts
-    - spec/conventions/security-conditions.md
-    - spec/contracts/jwt-tenant-auth/api.d.ts
-  date: 2026-12-23
+    - spec/api.d.ts
+  date: 2026-12-26
 AdminUiSurface:
   origin: specialist
   specialist: security
-  decision: approved; the headers and policy as written, a request with a body ends its connection or stream, handle never rejects and logs only an error class
-  why: sign-in by redirect and calls to the service work, everything else is blocked, and nothing of a request or record reaches a log
+  decision: >-
+    approved; it takes what the host's token check found; refusals carry fixed headers that don't name the issuer; only a request for the description lists the tenants. Headers, bodies and logs as decided on 2026-12-23
+  why: >-
+    a refusal is then the same with the admin UI on and off
   checked:
-    - spec/api.draft.d.ts
-    - spec/conventions/security-conditions.md
+    - spec/api.d.ts
     - spec/contracts/jwt-tenant-auth/api.d.ts
-    - spec/contracts/node-http-refusal/connection.d.ts
-  date: 2026-12-25
-  added: >-
-    2026-12-25, approved by security: files under assets/ are sent
-    max-age=31536000, immutable; everything else stays no-store
+  date: 2026-12-26
+answerAdminRefusal:
+  origin: specialist
+  specialist: security
+  decision: >-
+    approved; it also takes a valid token with no tenant chosen, answers 400 with the token check's message, and never gives tenants
+  why: >-
+    the function that needs nothing set up can then never list a tenant
+  checked:
+    - spec/api.d.ts
+    - spec/contracts/jwt-tenant-auth/api.d.ts
+  date: 2026-12-26
 AdminRefusal:
   origin: specialist
   specialist: security
-  decision: approved; the tenant IDs go to a caller whose token is good and who must name one
-  why: they are the caller's own token's claims, and no role is given
+  decision: >-
+    approved; the tenants' IDs and names go to a caller whose token is good and who must name one
+  why: >-
+    they are the caller's own token's claims, beside the message and never in it, and no role is given
   checked:
-    - spec/api.draft.d.ts
+    - spec/api.d.ts
     - spec/contracts/jwt-tenant-auth/api.d.ts
-  date: 2026-12-23
+  date: 2026-12-26
 # Security decided what is left out for each caller, on 2026-12-23: a
 # listed lifecycle keeps its states but only the transitions a listed
 # operation or refersTo needs, because in production a caller can't
@@ -93,15 +124,31 @@ AdminDescription:
   origin: told
   quote: "Approved; I see I see yes re state unknown; Yep"
   date: 2026-12-23
+  added: >-
+    from the plan and the contracts it calls: the page sends each
+    document's text in place of an ID, each mutation says whether it
+    is idempotent, and tenants come with their names
+  specialist-review:
+    specialist: security
+    outcome: agrees
+    why: >-
+      of the additions: the runner checks every call again, the names
+      are the caller's own tenants', and operations are left out by the
+      runner's own rule
+    checked:
+      - spec/api.d.ts
+      - spec/contracts/graphql-command-runner/api.d.ts
+    date: 2026-12-26
 AdminUiSetupError:
   origin: specialist
   specialist: security
-  decision: approved; production without a sign-in app is refused here too
-  why: the page can never run in production with no way to sign in
+  decision: >-
+    approved; production without a sign-in app is refused here too, and so are sign-in details or page files that are too large
+  why: >-
+    the page can never run in production with no way to sign in, and no message repeats a setting
   checked:
-    - spec/api.draft.d.ts
-    - spec/conventions/security-conditions.md
-  date: 2026-12-23
+    - spec/api.d.ts
+  date: 2026-12-26
 finding:sign-in-endpoints-and-return-address-missing:
   origin: specialist
   specialist: security
