@@ -310,10 +310,11 @@
     "AdminOperation": {
       "factors": {
         "decided": {
-          "value": "partly",
-          "origin": "built-on",
-          "on": "finding:path-for-picking-moves-acts-on",
-          "why": "One offer per argument was decided; offering on records only referred to, what counts as taking a record and the state rules were added"
+          "value": "yes",
+          "quote": "I have approved all reviews",
+          "origin": "told",
+          "date": "2026-12-27",
+          "why": "The reviewer decided it"
         },
         "uncertainty": {
           "value": "medium",
@@ -329,17 +330,18 @@
         }
       },
       "specialist": null,
-      "level": "review",
+      "level": "skip",
       "route": "reviewer",
-      "step": 3
+      "step": 1
     },
     "AdminEntity": {
       "factors": {
         "decided": {
-          "value": "partly",
-          "origin": "built-on",
-          "on": "finding:list-query-with-required-filter",
-          "why": "A list needing a choice counting was decided; which list is used when several suit was added"
+          "value": "yes",
+          "quote": "Can we use available queries to filter for a specific item in the list? ... I have approved all reviews",
+          "origin": "told",
+          "date": "2026-12-27",
+          "why": "The reviewer decided it"
         },
         "uncertainty": {
           "value": "medium",
@@ -355,9 +357,9 @@
         }
       },
       "specialist": null,
-      "level": "review",
+      "level": "skip",
       "route": "reviewer",
-      "step": 3
+      "step": 1
     },
     "AdminUiSetupError": {
       "factors": {

@@ -141,73 +141,13 @@ AdminDescription:
       - spec/contracts/graphql-command-runner/api.d.ts
     date: 2026-12-26
 AdminOperation:
-  origin: built-on
-  on: finding:path-for-picking-moves-acts-on
-  title: Records also offer operations that only refer to them
-  added: >-
-    an operation is offered on every kind of record it takes, not
-    only when it takes two of one kind, but not for an ID in a list.
-    An argument takes a record when it is named id and the operation
-    acts on one kind of record, or when its path in the schema names
-    the kind or a link to it. Of several of the kind it acts on, the
-    one named id is the record acted on. Only the record the operation acts on
-    is held back by its state. When the schema leaves open which
-    that is, as with from and to, or an unmarked id beside a marked
-    argument, no state holds it back, its form opens blank, and the
-    service refuses a record in the wrong state
-  gets: >-
-    You can start from the record you're looking at. A room's row
-    offers "book this room", with the room already filled in, and
-    "list this room's bookings".
-  costs: >-
-    Each record's menu gets longer, by one entry for every place an
-    operation takes such a record. How many that is depends on the
-    service. "Book this room" also shows on a room that can't be
-    booked, and a merge on a record that can't be merged. You find
-    out when the service refuses, and nothing changes. An argument
-    the author hasn't marked in the schema gets no entry and no pick
-    list, and an edit where the schema leaves open which record it
-    is about opens blank. Nothing points either out. An operation
-    that takes a list of records gets no entry on one.
-  alternative:
-    text: >-
-      A record offers only what changes or shows that record, and
-      both sides of a merge.
-    gets: Shorter menus.
-    costs: >-
-      To book a room, you open the booking form and pick the room
-      from a list, every time.
+  origin: told
+  quote: "I have approved all reviews"
+  date: 2026-12-27
 AdminEntity:
-  origin: built-on
-  on: finding:list-query-with-required-filter
-  title: The page chooses by itself which list you pick from
-  added: >-
-    a list suits when it comes in pages and holds what the label
-    needs. One that needs no choice first is used before one that
-    does, and then the first in the schema's order. Where asking for
-    a choice would go round in a circle, the ID is typed. An ID can
-    always be typed instead
-  gets: >-
-    A pick list needs no setting up wherever the service has a list,
-    in pages, that shows what the label needs and that you may run.
-    Without one, you type the ID.
-  costs: >-
-    The page can choose a list that leaves records out, such as
-    closed ones. For those you type the 26-character ID each time.
-    The service's author can fix it once by moving a fuller list up
-    in the schema, but not when the fuller list needs a choice
-    first, since one that doesn't always wins. Where only a list
-    that needs a choice exists, you make that choice every time.
-  alternative:
-    text: >-
-      The same, but the author can mark another list in the schema
-      where the page's choice is wrong.
-    gets: >-
-      The wrong list can always be put right, with one line.
-    costs: >-
-      The schema format and the runner have to learn the new mark
-      before the page can be built. It can also be added later
-      without changing anything that works.
+  origin: told
+  quote: "Can we use available queries to filter for a specific item in the list? ... I have approved all reviews"
+  date: 2026-12-27
 AdminUiSetupError:
   origin: specialist
   specialist: security
