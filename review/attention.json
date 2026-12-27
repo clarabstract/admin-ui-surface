@@ -287,19 +287,71 @@
           "origin": "told",
           "quote": "Approved; I see I see yes re state unknown; Yep",
           "date": "2026-12-23",
-          "why": "Picking and per-argument offers were told; the new actsOn cases, which IDs count and how the list query is chosen go further"
+          "why": "Approved, then given document text in place of an ID, the idempotent flag and tenant names"
         },
         "uncertainty": {
-          "value": "medium",
-          "why": "The writer's own rules for actsOn, a bare id and which list query is used each have a reasonable alternative nobody was asked about"
+          "value": "low",
+          "why": "The additions follow the runner and token check contracts and the statement on group names; security agrees"
         },
         "impact": {
           "value": "medium",
-          "why": "Decides which argument a clicked record fills and whether its state is checked; the service still checks, and only this stack builds on it"
+          "why": "The page and its fake are built on these fields, but nothing outside this stack depends on them"
+        },
+        "leverage": {
+          "value": "medium",
+          "why": "The additions leave no product choice open beyond what the plan and called contracts fix"
+        }
+      },
+      "specialist": null,
+      "level": "skip",
+      "route": "reviewer",
+      "step": 4
+    },
+    "AdminOperation": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "built-on",
+          "on": "finding:path-for-picking-moves-acts-on",
+          "why": "One offer per argument was decided; offering on records only referred to, what counts as taking a record and the state rules were added"
+        },
+        "uncertainty": {
+          "value": "medium",
+          "why": "Which record is acted on and which offers skip the state check are the writer's rules, with reasonable alternatives"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Decides what each record offers, what its form opens with and what is held back; the service still refuses wrong states"
         },
         "leverage": {
           "value": "high",
-          "why": "What is offered on a record and what a person can pick rather than type are functionality and usability"
+          "why": "What a person can start from a record is functionality and usability"
+        }
+      },
+      "specialist": null,
+      "level": "review",
+      "route": "reviewer",
+      "step": 3
+    },
+    "AdminEntity": {
+      "factors": {
+        "decided": {
+          "value": "partly",
+          "origin": "built-on",
+          "on": "finding:list-query-with-required-filter",
+          "why": "A list needing a choice counting was decided; which list is used when several suit was added"
+        },
+        "uncertainty": {
+          "value": "medium",
+          "why": "Schema order is a guess at the fullest list, and an author mark, alone or as an override, would also work"
+        },
+        "impact": {
+          "value": "medium",
+          "why": "Decides which records can be picked by label; an ID can still be typed, and a later mark needs a schema and runner change"
+        },
+        "leverage": {
+          "value": "high",
+          "why": "Which records show up when picking is usability"
         }
       },
       "specialist": null,

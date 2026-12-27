@@ -149,7 +149,8 @@ AdminOperation:
     only when it takes two of one kind, but not for an ID in a list.
     An argument takes a record when it is named id and the operation
     acts on one kind of record, or when its path in the schema names
-    the kind or a link to it. Only the record the operation acts on
+    the kind or a link to it. Of several of the kind it acts on, the
+    one named id is the record acted on. Only the record the operation acts on
     is held back by its state. When the schema leaves open which
     that is, as with from and to, or an unmarked id beside a marked
     argument, no state holds it back, its form opens blank, and the
@@ -161,9 +162,13 @@ AdminOperation:
   costs: >-
     Each record's menu gets longer, by one entry for every place an
     operation takes such a record. How many that is depends on the
-    service. For a merge, the menu can also offer a record the
-    service then refuses because of its state. You see why, and
-    nothing changes.
+    service. "Book this room" also shows on a room that can't be
+    booked, and a merge on a record that can't be merged. You find
+    out when the service refuses, and nothing changes. An argument
+    the author hasn't marked in the schema gets no entry and no pick
+    list, and an edit where the schema leaves open which record it
+    is about opens blank. Nothing points either out. An operation
+    that takes a list of records gets no entry on one.
   alternative:
     text: >-
       A record offers only what changes or shows that record, and
@@ -175,7 +180,7 @@ AdminOperation:
 AdminEntity:
   origin: built-on
   on: finding:list-query-with-required-filter
-  title: Pick lists use the first suitable list in the schema
+  title: The page chooses by itself which list you pick from
   added: >-
     a list suits when it comes in pages and holds what the label
     needs. One that needs no choice first is used before one that
@@ -183,19 +188,26 @@ AdminEntity:
     a choice would go round in a circle, the ID is typed. An ID can
     always be typed instead
   gets: >-
-    Pick lists work in every service without anyone setting them up.
+    A pick list needs no setting up wherever the service has a list,
+    in pages, that shows what the label needs and that you may run.
+    Without one, you type the ID.
   costs: >-
-    If the first list leaves records out, such as closed ones, you
-    don't find those in it and have to type the 26-character ID,
-    until the service's author moves the fuller list up in the
-    schema. That is done once.
+    The page can choose a list that leaves records out, such as
+    closed ones. For those you type the 26-character ID each time.
+    The service's author can fix it once by moving a fuller list up
+    in the schema, but not when the fuller list needs a choice
+    first, since one that doesn't always wins. Where only a list
+    that needs a choice exists, you make that choice every time.
   alternative:
-    text: The author marks in the schema which list to pick from.
-    gets: The pick list is always the one the author meant.
+    text: >-
+      The same, but the author can mark another list in the schema
+      where the page's choice is wrong.
+    gets: >-
+      The wrong list can always be put right, with one line.
     costs: >-
-      One more line to write for each kind of record in every
-      service, and no pick list where it was forgotten. The schema
-      format and the runner have to learn the new mark first.
+      The schema format and the runner have to learn the new mark
+      before the page can be built. It can also be added later
+      without changing anything that works.
 AdminUiSetupError:
   origin: specialist
   specialist: security
