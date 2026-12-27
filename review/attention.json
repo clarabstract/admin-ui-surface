@@ -287,25 +287,25 @@
           "origin": "told",
           "quote": "Approved; I see I see yes re state unknown; Yep",
           "date": "2026-12-23",
-          "why": "Approved, then given document text in place of an ID, the idempotent flag and tenant names"
+          "why": "Picking and per-argument offers were told; the new actsOn cases, which IDs count and how the list query is chosen go further"
         },
         "uncertainty": {
-          "value": "low",
-          "why": "The additions follow the runner and token check contracts and the statement on group names; security agrees"
+          "value": "medium",
+          "why": "The writer's own rules for actsOn, a bare id and which list query is used each have a reasonable alternative nobody was asked about"
         },
         "impact": {
           "value": "medium",
-          "why": "The page and its fake are built on these fields, but nothing outside this stack depends on them"
+          "why": "Decides which argument a clicked record fills and whether its state is checked; the service still checks, and only this stack builds on it"
         },
         "leverage": {
-          "value": "medium",
-          "why": "The additions leave no product choice open beyond what the plan and called contracts fix"
+          "value": "high",
+          "why": "What is offered on a record and what a person can pick rather than type are functionality and usability"
         }
       },
       "specialist": null,
-      "level": "skip",
+      "level": "review",
       "route": "reviewer",
-      "step": 4
+      "step": 3
     },
     "AdminUiSetupError": {
       "factors": {

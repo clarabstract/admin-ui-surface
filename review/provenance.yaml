@@ -127,7 +127,8 @@ AdminDescription:
   added: >-
     from the plan and the contracts it calls: the page sends each
     document's text in place of an ID, each mutation says whether it
-    is idempotent, and tenants come with their names
+    is idempotent, and tenants come with their names. How records are
+    picked and offered is under AdminOperation and AdminEntity
   specialist-review:
     specialist: security
     outcome: agrees
@@ -139,6 +140,62 @@ AdminDescription:
       - spec/api.d.ts
       - spec/contracts/graphql-command-runner/api.d.ts
     date: 2026-12-26
+AdminOperation:
+  origin: built-on
+  on: finding:path-for-picking-moves-acts-on
+  title: Records also offer operations that only refer to them
+  added: >-
+    an operation is offered on every kind of record it takes, not
+    only when it takes two of one kind, but not for an ID in a list.
+    An argument takes a record when it is named id and the operation
+    acts on one kind of record, or when its path in the schema names
+    the kind or a link to it. Only the record the operation acts on
+    is held back by its state. When the schema leaves open which
+    that is, as with from and to, or an unmarked id beside a marked
+    argument, no state holds it back, its form opens blank, and the
+    service refuses a record in the wrong state
+  gets: >-
+    You can start from the record you're looking at. A room's row
+    offers "book this room", with the room already filled in, and
+    "list this room's bookings".
+  costs: >-
+    Each record's menu gets longer, by one entry for every place an
+    operation takes such a record. How many that is depends on the
+    service. For a merge, the menu can also offer a record the
+    service then refuses because of its state. You see why, and
+    nothing changes.
+  alternative:
+    text: >-
+      A record offers only what changes or shows that record, and
+      both sides of a merge.
+    gets: Shorter menus.
+    costs: >-
+      To book a room, you open the booking form and pick the room
+      from a list, every time.
+AdminEntity:
+  origin: built-on
+  on: finding:list-query-with-required-filter
+  title: Pick lists use the first suitable list in the schema
+  added: >-
+    a list suits when it comes in pages and holds what the label
+    needs. One that needs no choice first is used before one that
+    does, and then the first in the schema's order. Where asking for
+    a choice would go round in a circle, the ID is typed. An ID can
+    always be typed instead
+  gets: >-
+    Pick lists work in every service without anyone setting them up.
+  costs: >-
+    If the first list leaves records out, such as closed ones, you
+    don't find those in it and have to type the 26-character ID,
+    until the service's author moves the fuller list up in the
+    schema. That is done once.
+  alternative:
+    text: The author marks in the schema which list to pick from.
+    gets: The pick list is always the one the author meant.
+    costs: >-
+      One more line to write for each kind of record in every
+      service, and no pick list where it was forgotten. The schema
+      format and the runner have to learn the new mark first.
 AdminUiSetupError:
   origin: specialist
   specialist: security
@@ -196,3 +253,13 @@ finding:failure-outside-token-check-open:
     - spec/conventions/security-conditions.md
   date: 2026-12-23
   of: P82Xmmk3Kt6QMXqV
+finding:path-for-picking-moves-acts-on:
+  origin: told
+  quote: operations name their arguments right? for each argument the entity applies to, offer a separate action
+  date: 2026-12-27
+  of: yhGSc4n42SD2orgr
+finding:list-query-with-required-filter:
+  origin: told
+  quote: 1 yes
+  date: 2026-12-27
+  of: 0FS92J4-QGB9nf1i
