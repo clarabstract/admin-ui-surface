@@ -39,6 +39,6 @@ export function signInProblems(settings: SignInSettings): readonly AdminUiProble
 export function signInDetails(settings: Pick<SignInSettings, 'mode' | 'signInApp'>, audience: string, scopes: ServiceDescription['scopes']): SignInDetails {
   const { signInApp, mode } = settings;
   // Copied field by field, so that nothing else the setting may hold is given out.
-  const app = signInApp ? { issuer: signInApp.issuer, clientId: signInApp.clientId, audience, scopes: [scopes.read, scopes.write] as const } : null;
+  const app = signInApp ? { issuer: signInApp.issuer, clientId: signInApp.clientId, audience, scopes: [scopes.read, scopes.write, scopes.admin] as const } : null;
   return { app, tokenByHand: !isProduction(mode) };
 }

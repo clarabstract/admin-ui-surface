@@ -54,7 +54,7 @@ describe('what is served without a token', () => {
     assert.equal((await call(server.port, 'GET', '/admin/assets/none.js', 'none')).headers['cache-control'], 'no-store');
     const signIn = await call(server.port, 'GET', '/admin/sign-in.json');
     assert.equal(signIn.headers['content-type'], 'application/json');
-    assert.deepEqual(JSON.parse(signIn.body), { app: { issuer: ISSUER, clientId: 'app-1', audience: 'https://rooms.example/', scopes: ['rooms:read', 'rooms:write'] }, tokenByHand: false });
+    assert.deepEqual(JSON.parse(signIn.body), { app: { issuer: ISSUER, clientId: 'app-1', audience: 'https://rooms.example/', scopes: ['rooms:read', 'rooms:write', 'rooms:admin'] }, tokenByHand: false });
     assertGuarded(signIn);
     assert.equal(tokenCheck.calls, 1, 'only for the file that is not there');
   });
