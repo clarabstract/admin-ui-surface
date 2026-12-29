@@ -1,8 +1,8 @@
 {
   "name": "admin-ui-surface",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Serves the admin UI of one service: the page's files, how to sign in, and a description of the operations a signed-in caller may run, behind the service's token check",
+  "description": "Serves the admin UI of one service: the page's files and how to sign in, to anyone, and a description of the operations a signed-in caller may run, by what the host's token check found",
   "license": "MIT",
   "type": "module",
   "engines": {

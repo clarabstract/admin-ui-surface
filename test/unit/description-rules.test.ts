@@ -22,6 +22,7 @@ description: A task.
 label: "{properties.title}"
 properties:
   title: { type: short-text, required: true }
+  owner: { type: entities.owner }
   stage: { type: lifecycles.stage }${stage}`;
 const OWNER = `entity: owner
 description: An owner.
@@ -44,6 +45,23 @@ const operations: Record<string, [kind: 'query' | 'mutation', text: string]> = {
   WITHOUT_ID: ['query', 'withoutId(id: ID!): WithoutId'],
   TASK: ['query', 'task(id: ID!): Task'],
   OWNER: ['query', 'owner(id: ID!): Owner'],
+  // Two of one entity: neither, one, and one among several named id.
+  MERGE: ['mutation', 'merge(from: ID! @spec(path: "entities.task"), to: ID! @spec(path: "entities.task")): Payload! @effect(kind: DESTRUCTIVE) @spec(removes: ["entities.task"])'],
+  MERGE_INTO: ['mutation', 'mergeInto(id: ID! @spec(path: "entities.task"), into: ID! @spec(path: "entities.task")): Payload! @effect(kind: DESTRUCTIVE) @spec(removes: ["entities.task"])'],
+  MERGE_BARE: ['mutation', 'mergeBare(id: ID!, into: ID! @spec(path: "entities.task")): Payload! @effect(kind: DESTRUCTIVE) @spec(removes: ["entities.task"])'],
+  DROP_TWICE: ['mutation', 'dropTwice(id: ID!, ref: Ref!): Payload! @effect(kind: DESTRUCTIVE) @spec(removes: ["entities.task"])'],
+  GIVE: ['query', 'give(tasks: [TaskRef!]!, owners: [ID!] @spec(path: "entities.owner"), to: ID @spec(path: "entities.task.properties.owner"), title: String @spec(path: "entities.task")): Int'],
+  EDIT_MANY: ['mutation', 'editMany(ids: [ID!]! @spec(path: "entities.task"), title: String! @spec(path: "entities.task.properties.title")): Payload! @effect(kind: WRITE) @spec(changes: ["entities.task.properties.title"])'],
+  LIST_OF: ['query', 'listOf(first: Int, after: Cursor, owner: ID!): Tasks!'],
+  LIST_OF_OTHER: ['query', 'listOfOther(first: Int, after: Cursor, title: String!): Tasks!'],
+  LIST_ALL: ['query', 'listAll(first: Int! = 5, after: Cursor, title: String, open: Boolean! = true): Tasks!'],
+  LIST_NEEDY: ['query', 'listNeedy(first: Int!, after: Cursor): Tasks!'],
+  LIST_MIDDLE: ['query', 'listMiddle(first: Int, after: Cursor!): Tasks!'],
+  LIST_NO_FIRST: ['query', 'listNoFirst(after: Cursor): Tasks!'],
+  LIST_NO_AFTER: ['query', 'listNoAfter(first: Int): Tasks!'],
+  LIST_TEXT_AFTER: ['query', 'listTextAfter(first: Int, after: String): Tasks!'],
+  LIST_BRIEF: ['query', 'listBrief(first: Int, after: Cursor): Briefs!'],
+  LIST_NO_NEXT: ['query', 'listNoNext(first: Int, after: Cursor): Unpaged!'],
   PAY: ['query', 'pay(amount: Decimal!, after: Cursor!, code: Code!): Int'],
 };
 const fields = (kind: string) =>
@@ -57,9 +75,13 @@ const service = describeService({
 enum Role { ${Object.keys(operations).join(' ')} }
 scalar Code
 input Ref { id: ID! }
-type Brief @spec(path: "entities.task") { id: ID! }
-type WithoutId @spec(path: "entities.task") { title: String! }
-type Task @spec(path: "entities.task") { id: ID! title: String! }
+input TaskRef { id: ID! @spec(path: "entities.task") }
+type Tasks @spec(path: "value-types.tasks") { items: [Task!]! next: Cursor }
+type Briefs @spec(path: "value-types.briefs") { items: [Brief!]! next: Cursor }
+type Unpaged @spec(path: "value-types.unpaged") { items: [Task!]! next: String }
+type Brief @spec(path: "entities.task") { id: ID! version: Int! }
+type WithoutId @spec(path: "entities.task") { title: String! version: Int! }
+type Task @spec(path: "entities.task") { id: ID! title: String! version: Int! }
 type Owner @spec(path: "entities.owner") { id: ID! name: String! }
 type Payload @spec(path: "value-types.payload") { done: Boolean errors: [Refusal!]! }
 union Refusal = NotFound
@@ -69,7 +91,7 @@ type Mutation {\n${fields('mutation')}\n}`,
 });
 const references = referencesOf(service);
 const describeFor = describer(service, prepareOperations(service, references).operations, references);
-const forRoles = (...roles: string[]) => describeFor(callerWith(roles, ['tasks:read', 'tasks:write']));
+const forRoles = (...roles: string[]) => describeFor(callerWith(roles, ['tasks:read', 'tasks:write', 'tasks:admin']));
 const names = (list: readonly { name: string }[] | undefined) => list?.map((x) => x.name);
 
 describe('the record acted on', () => {
@@ -79,6 +101,43 @@ describe('the record acted on', () => {
   });
   it('is known only from one ID! outside any list that refers to the entity itself, or to nothing', () => {
     for (const role of ['DROP_LISTED', 'DROP_MAYBE', 'DROP_MANY', 'DROP_TITLED']) assert.equal(forRoles(role).operations[0]!.actsOn, null, role);
+  });
+});
+
+describe('two values that could be the record acted on', () => {
+  const [actsOn, recordIds] = [(role: string) => forRoles(role).operations[0]!.actsOn?.idPath, (role: string) => forRoles(role).operations[0]!.recordIds.map((r) => r.path)];
+  it('leave it unknown, and both are offered', () => {
+    for (const [role, paths] of [['MERGE', [['from'], ['to']]], ['MERGE_BARE', [['id'], ['into']]], ['DROP_TWICE', [['id'], ['ref', 'id']]]] as const) {
+      assert.deepEqual([actsOn(role), recordIds(role)], [undefined, paths], role);
+    }
+  });
+  it('are told apart by the only one named id, when both refer to the entity', () => {
+    assert.deepEqual([actsOn('MERGE_INTO'), recordIds('MERGE_INTO')], [['id'], [['id'], ['into']]]);
+  });
+});
+
+it('finds every value that takes a record’s ID, through lists and links, and no value of another type', () => {
+  assert.deepEqual(forRoles('GIVE').operations[0]!.recordIds, [
+    { entity: 'task', path: ['tasks', 'id'], inList: true },
+    { entity: 'owner', path: ['owners'], inList: true },
+    { entity: 'owner', path: ['to'], inList: false },
+  ]);
+  assert.deepEqual(names(forRoles('GIVE').entities), ['task', 'owner']);
+  // Not the ID that goes with each version an edit was based on.
+  const [edit] = forRoles('EDIT_MANY').operations;
+  assert.deepEqual([names(edit!.arguments), edit!.recordIds], [['ids', 'title', 'expectedVersion', 'idempotencyKey'], [{ entity: 'task', path: ['ids'], inList: true }]]);
+});
+
+describe('the query that lists an entity’s records', () => {
+  const lister = (...roles: string[]) => forRoles(...roles).entities.find((e) => e.name === 'task')?.listRecords;
+  it('is the first that needs no value, or else the first', () => {
+    assert.deepEqual(lister('LIST_OF', 'LIST_OF_OTHER', 'LIST_ALL', 'LIST_NEEDY'), { operation: 'listAll' });
+    assert.deepEqual(lister('LIST_OF', 'LIST_OF_OTHER'), { operation: 'listOf' });
+    // The page gives `first` itself.
+    assert.deepEqual(lister('LIST_OF', 'LIST_NEEDY'), { operation: 'listNeedy' });
+  });
+  it('is none that can’t be paged or doesn’t give the label', () => {
+    for (const role of ['LIST_NO_FIRST', 'LIST_NO_AFTER', 'LIST_MIDDLE', 'LIST_TEXT_AFTER', 'LIST_BRIEF', 'LIST_NO_NEXT']) assert.equal(lister(role), null, role);
   });
 });
 

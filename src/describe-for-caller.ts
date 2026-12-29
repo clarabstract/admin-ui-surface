@@ -2,7 +2,7 @@
 // rest only what those need.
 import { isEnumType, isInputObjectType, isObjectType, isScalarType, isSpecifiedScalarType, type GraphQLNamedType } from 'graphql';
 import type { EntityDescription, ServiceDescription, SpecItem } from 'graphql-command-runner';
-import type { Authenticated } from 'jwt-tenant-auth';
+import type { Authenticated, Caller } from 'jwt-tenant-auth';
 import { inputFields, type PreparedOperation } from './operations.ts';
 import type { References } from './references.ts';
 import type { AdminDescription, AdminEntity, AdminOperation, AdminType } from './types.ts';
@@ -10,19 +10,31 @@ import type { AdminDescription, AdminEntity, AdminOperation, AdminType } from '.
 /** Gives what describes the service to one caller. Nothing is kept between calls. */
 export function describer(service: ServiceDescription, prepared: readonly PreparedOperation[], references: References): (authenticated: Authenticated) => AdminDescription {
   const describeType = typeDescriber(service, prepared, references);
-  return ({ caller, tenants }) => {
-    const listed = prepared.filter(({ source }) => caller.scopes.includes(source.scope) && source.roles.some((role) => caller.roles.includes(role)));
+  return ({ caller, tenants, tenantNames }) => {
+    const roles = countedRoles(service, caller);
+    const listed = prepared.filter(({ source }) => caller.scopes.includes(source.scope) && source.roles.some((role) => roles.has(role)));
     const types = typesOf(listed, describeType);
     return {
       name: service.name,
       description: service.description,
       tenantId: caller.tenantId,
-      tenants: [...tenants],
+      tenants,
+      ...(tenantNames === undefined ? {} : { tenantNames }),
       operations: listed.map((operation) => operation.listed),
       types,
       entities: entitiesOf(service, listed, types),
     };
   };
+}
+
+/**
+ * The caller's roles that count, as the runner's `countedRoles` works them
+ * out: the runner itself isn't given to this package, only what it says of
+ * the service. Without the admin scope only the roles marked for chat count.
+ */
+function countedRoles({ roles, scopes }: ServiceDescription, caller: Caller): ReadonlySet<string> {
+  const all = caller.scopes.includes(scopes.admin);
+  return new Set(roles.filter(({ name, chat }) => (all || chat) && caller.roles.includes(name)).map(({ name }) => name));
 }
 
 /** Describes a type by name, an object with only the fields given. Gives undefined for a built-in scalar. */
@@ -79,7 +91,7 @@ function entitiesOf(service: ServiceDescription, listed: readonly PreparedOperat
   const items = [...itemsReferredTo(operations, types)];
   const byKey = new Map(service.entities.map((entity) => [entity.name, entity]));
   // A set takes in what is added while it is gone through, so the labels are followed all the way.
-  const named = new Set([...items.map((item) => item.entity), ...operations.flatMap(({ actsOn }) => (actsOn ? [actsOn.entity] : []))]);
+  const named = new Set([...items.map((item) => item.entity), ...operations.flatMap(({ actsOn, recordIds }) => [...(actsOn ? [actsOn.entity] : []), ...recordIds.map((id) => id.entity)])]);
   for (const name of named) {
     for (const part of byKey.get(name)?.label.parts ?? []) if (part.kind === 'property' && part.link !== null) named.add(part.link);
   }
@@ -106,6 +118,9 @@ function describeEntity(entity: EntityDescription, listed: readonly PreparedOper
 
   const performed = new Set(listed.flatMap(({ source }) => source.performs.filter((t) => t.entity === entity.name).map((t) => key(t.lifecycle, t.transition))));
   const finder = listed.find((operation) => operation.findsLabel && operation.listed.actsOn?.entity === entity.name)?.listed;
+  // One that needs no value, or else one the person gives its values first.
+  const lists = listed.filter((operation) => operation.lists?.entity === entity.name);
+  const lister = (lists.find((operation) => !operation.lists!.needsValue) ?? lists[0])?.listed;
   return {
     name: entity.name,
     description: entity.description,
@@ -118,5 +133,6 @@ function describeEntity(entity: EntityDescription, listed: readonly PreparedOper
         transitions: lifecycle.transitions.filter((t) => transitionsNamed.has(key(lifecycle.name, t.name)) || (t.after === null && performed.has(key(lifecycle.name, t.name)))),
       })),
     findById: finder?.actsOn ? { operation: finder.name, idPath: finder.actsOn.idPath } : null,
+    listRecords: lister ? { operation: lister.name } : null,
   };
 }

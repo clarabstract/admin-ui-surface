@@ -2,6 +2,7 @@
 // it depends on the caller, who only decides which operations are listed.
 import {
   getNamedType,
+  getNullableType,
   GraphQLNonNull,
   isInputObjectType,
   isScalarType,
@@ -16,10 +17,9 @@ import {
   type GraphQLInputObjectType,
   type GraphQLSchema,
 } from 'graphql';
-import type { JsonValue, OperationDescription, ResponseShape, ServiceDescription, SpecItem } from 'graphql-command-runner';
+import type { JsonValue, ObjectShape, OperationDescription, ResponseShape, ServiceDescription, SpecItem } from 'graphql-command-runner';
 import { describeArguments, describeInputType, type JsonSchema } from 'graphql-input-json-schema';
-import { actsOn, needsOnlyTheId } from './acts-on.ts';
-import { documentId } from './documents.ts';
+import { needsNothingBut, needsOnlyTheId, recordsTaken } from './records-taken.ts';
 import type { References } from './references.ts';
 import type { AdminInputField, AdminOperation, AdminUiProblem } from './types.ts';
 
@@ -48,6 +48,8 @@ export interface PreparedOperation {
   readonly otherTypes: ReadonlySet<string>;
   /** Whether it finds one record by its ID and returns all that the entity's label needs. */
   readonly findsLabel: boolean;
+  /** The entity whose records it lists, page by page and with all that the label needs, and whether it needs a value to do so. */
+  readonly lists: { readonly entity: string; readonly needsValue: boolean } | null;
 }
 
 /** Every operation, or why some can't be described. */
@@ -76,7 +78,7 @@ function rootField(schema: GraphQLSchema, { kind, name }: OperationDescription):
 
 function prepare(service: ServiceDescription, source: OperationDescription, field: GraphQLField<unknown, unknown>, argumentsSchema: JsonSchema, references: References): PreparedOperation {
   const { schema } = service;
-  const record = actsOn(service, source, field, references);
+  const { actsOn, recordIds } = recordsTaken(service, source, field, references);
   const returned = new Map<string, Set<string>>();
   const otherTypes = new Set<string>();
   for (const argument of field.args) addTaken(argument, otherTypes);
@@ -85,20 +87,22 @@ function prepare(service: ServiceDescription, source: OperationDescription, fiel
     source,
     returned,
     otherTypes,
-    findsLabel: source.kind === 'query' && record !== null && needsOnlyTheId(field, record.idPath) && returnsLabel(service, source.responseShape, record.entity, references),
+    findsLabel: source.kind === 'query' && actsOn !== null && needsOnlyTheId(field, actsOn.idPath) && returnsLabel(service, source.responseShape, actsOn.entity, references),
+    lists: source.kind === 'query' ? listedRecords(service, source.responseShape, field, references) : null,
     listed: {
       name: source.name,
       kind: source.kind,
       description: source.description,
       effect: source.effect,
-      documentId: documentId(source.name),
+      idempotent: source.idempotent,
       document: source.responseDocument,
       aliases: aliasesIn(schema, source.responseDocument),
       arguments: field.args.map((argument) => inputField(argument, argumentsSchema, references.ofArgument(source, argument.name))),
       argumentsSchema,
       returns: String(field.type),
       responseShape: source.responseShape,
-      actsOn: record,
+      actsOn,
+      recordIds,
     },
   };
 }
@@ -135,7 +139,7 @@ function addReturned(shape: ResponseShape, objects: Map<string, Set<string>>, na
 }
 
 /** Whether the object returned has `id` and a field for every property in the label of `entity`. */
-function returnsLabel(service: ServiceDescription, shape: ResponseShape, entity: string, references: References): boolean {
+function returnsLabel(service: ServiceDescription, shape: ResponseShape | ObjectShape, entity: string, references: References): boolean {
   const label = service.entities.find((e) => e.name === entity)?.label;
   if (shape.kind !== 'object' || !label || !shape.fields.some((field) => field.name === 'id')) return false;
   const shown = new Set<string>();
@@ -144,6 +148,20 @@ function returnsLabel(service: ServiceDescription, shape: ResponseShape, entity:
     if (item?.kind === 'property' && item.entity === entity) shown.add(item.property);
   }
   return label.parts.every((part) => part.kind === 'text' || shown.has(part.property));
+}
+
+/** What a query lists, if it lists an entity's records as `AdminEntity.listRecords` says. */
+function listedRecords(service: ServiceDescription, shape: ResponseShape, field: GraphQLField<unknown, unknown>, references: References): PreparedOperation['lists'] {
+  const typeOf = (name: string) => field.args.find((argument) => argument.name === name)?.type;
+  const first = typeOf('first');
+  // The list starts without an `after`, so one that has to be given is no use.
+  if (shape.kind !== 'object' || !first || String(getNullableType(first)) !== 'Int' || String(typeOf('after')) !== 'Cursor') return null;
+  const returned = (name: string) => shape.fields.find((f) => f.name === name)?.shape;
+  const [items, next] = [returned('items'), returned('next')];
+  if (items?.kind !== 'list' || items.item.kind !== 'object' || next?.kind !== 'scalar' || next.type !== 'Cursor') return null;
+  const refersTo = references.ofType(items.item.type);
+  if (refersTo?.kind !== 'entity' || !returnsLabel(service, items.item, refersTo.entity, references)) return null;
+  return { entity: refersTo.entity, needsValue: !needsNothingBut(field.args, 'first', 'after') };
 }
 
 /** The fields the generated document gives an alias, each once. */

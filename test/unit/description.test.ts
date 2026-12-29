@@ -16,15 +16,29 @@ const type = <K extends AdminType['kind']>(d: AdminDescription, name: string, _k
 const entity = (d: AdminDescription, name: string) => d.entities.find((e) => e.name === name)!;
 const names = (list: readonly { name: string }[]) => list.map((x) => x.name);
 
+const ALL = ['rooms:read', 'rooms:write', 'rooms:admin'];
 const member = forCaller(['MEMBER']);
 const admin = forCaller(['ADMIN']);
 
 describe('what a caller is told of', () => {
   it('is the operations their roles and scopes allow, in schema order', () => {
     assert.deepEqual(names(member.operations), ['roomNamed', 'roomAt', 'room', 'roomAgain', 'bookings', 'booking', 'bookingOfRoom', 'bookingOfOther', 'confirm', 'book']);
-    assert.deepEqual(names(admin.operations), ['room', 'site', 'repaint', 'move', 'swap', 'removeMany']);
-    assert.deepEqual(names(forCaller(['ADMIN'], ['rooms:write']).operations), ['repaint', 'move', 'swap', 'removeMany']);
-    assert.deepEqual(names(forCaller(['ADMIN'], ['rooms:read']).operations), ['room', 'site']);
+    assert.deepEqual(names(admin.operations), ['room', 'site', 'repaint', 'move', 'merge', 'removeMany']);
+    assert.deepEqual(names(forCaller(['ADMIN'], ['rooms:write', 'rooms:admin']).operations), ['repaint', 'move', 'merge', 'removeMany']);
+    assert.deepEqual(names(forCaller(['ADMIN'], ['rooms:read', 'rooms:admin']).operations), ['room', 'site']);
+  });
+  it('counts, without the admin scope, only the roles marked for chat', () => {
+    const chat = ['rooms:read', 'rooms:write'];
+    assert.deepEqual(names(forCaller(['MEMBER', 'ADMIN'], chat).operations), names(member.operations));
+    assert.deepEqual(forCaller(['ADMIN'], chat).operations, []);
+    // The scope lets listed roles count and adds none.
+    assert.deepEqual(forCaller([], ALL).operations, []);
+    assert.deepEqual(forCaller(['admin', 'OWNER'], ALL).operations, []);
+  });
+  it('is their tenants, with the names the token gives and no names when it gives none', () => {
+    const tenantNames = { [TENANTS[1]]: '<b>Home</b>' };
+    assert.deepEqual(describeFor({ ...callerWith([]), tenantNames }).tenantNames, tenantNames);
+    assert.ok(!('tenantNames' in describeFor(callerWith([]))));
   });
   it('is nothing for someone who may run nothing', () => {
     for (const d of [forCaller([]), forCaller(['MEMBER'], []), forCaller(['NOBODY'], ['other:read'])]) {
@@ -44,10 +58,11 @@ describe('an operation', () => {
     ]);
     assert.equal(room.returns, 'Room');
     assert.equal(room.effect, null);
-    assert.equal(room.documentId, 'admin-ui:room');
+    assert.deepEqual([room.idempotent, operation(member, 'confirm').idempotent, operation(member, 'book').idempotent], [false, true, false]);
     assert.equal(room.document, service.operations.find((o) => o.name === 'room')!.responseDocument);
     assert.deepEqual(names(operation(member, 'book').arguments), ['roomId', 'id', 'slot', 'idempotencyKey']);
     assert.deepEqual(names(operation(member, 'confirm').arguments), ['id']);
+    assert.deepEqual(names(operation(admin, 'repaint').arguments), ['target', 'kind', 'expectedVersion', 'idempotencyKey']);
     assert.equal(operation(member, 'roomAt').description, 'One with more to give than an ID.');
   });
   it('lists each aliased field with its type', () => {
@@ -76,13 +91,26 @@ describe('the record an operation acts on', () => {
   });
   it('is null for a mutation that creates it, names two entities, or takes its ID twice or in a list', () => {
     assert.equal(actsOn(member, 'book'), null);
-    for (const name of ['move', 'swap', 'removeMany']) assert.equal(actsOn(admin, name), null, name);
+    for (const name of ['move', 'merge', 'removeMany']) assert.equal(actsOn(admin, name), null, name);
   });
-  it('prefers what refers to the entity over a value named id', () => {
+  it('is found by what refers to the entity, below an argument too', () => {
     assert.deepEqual(actsOn(admin, 'repaint'), { entity: 'room', idPath: ['target', 'room'], allowedIn: [] });
   });
   it('gives the states its transitions leave from, in the lifecycle’s order', () => {
     assert.deepEqual(actsOn(member, 'confirm'), { entity: 'booking', idPath: ['id'], allowedIn: [{ lifecycle: 'status', states: ['requested', 'confirmed'] }] });
+  });
+});
+
+describe('the values that take a record’s ID', () => {
+  const recordIds = (d: AdminDescription, name: string) => operation(d, name).recordIds.map(({ entity: of, path, inList }) => `${of} ${path.join('.')}${inList ? ' in a list' : ''}`);
+  it('are where actsOn puts it, what refers to an entity, and what refers to a link', () => {
+    assert.deepEqual(recordIds(member, 'booking'), ['booking ref.id']);
+    assert.deepEqual(recordIds(admin, 'merge'), ['room from', 'room to']);
+    assert.deepEqual(recordIds(member, 'bookingOfRoom'), ['room id']);
+    assert.deepEqual(recordIds(member, 'book'), ['room roomId']);
+  });
+  it('are none where nothing says whose ID it is', () => {
+    for (const [d, name] of [[member, 'bookingOfOther'], [member, 'bookings'], [admin, 'move'], [admin, 'removeMany']] as const) assert.deepEqual(recordIds(d, name), [], name);
   });
 });
 
@@ -94,7 +122,7 @@ describe('the types', () => {
   it('have only id when reached as a link, and every field when something returns them', () => {
     assert.deepEqual(type(member, 'Site', 'object').fields, [{ name: 'id', type: 'ID!', description: null, refersTo: null }]);
     assert.deepEqual(names(type(admin, 'Site', 'object').fields), ['id', 'name']);
-    assert.deepEqual(names(type(member, 'Room', 'object').fields), ['id', 'name', 'kind', 'site', 'code']);
+    assert.deepEqual(names(type(member, 'Room', 'object').fields), ['id', 'name', 'kind', 'site', 'code', 'version']);
     assert.deepEqual(names(type(forCaller(['CLEANER']), 'Room', 'object').fields), ['id']);
   });
   it('give a default as it is sent, and tell a default of null from none', () => {
@@ -131,11 +159,16 @@ describe('the entities', () => {
     assert.deepEqual(names(entity(member, 'booking').lifecycles[0]!.states), ['requested', 'confirmed', 'over']);
     assert.deepEqual(entity(forCaller(['CLEANER']), 'booking').lifecycles[0]!.transitions, []);
   });
+  it('are listed by a query that pages through them', () => {
+    assert.deepEqual(entity(member, 'booking').listRecords, { operation: 'bookings' });
+    assert.equal(entity(member, 'room').listRecords, null);
+    assert.equal(entity(forCaller(['CLEANER']), 'booking').listRecords, null);
+  });
   it('are found by the first listed query that needs only the ID, and by none the caller may not run', () => {
     assert.deepEqual(entity(member, 'room').findById, { operation: 'room', idPath: ['id'] });
     assert.deepEqual(entity(member, 'booking').findById, { operation: 'booking', idPath: ['ref', 'id'] });
     assert.equal(entity(member, 'site').findById, null);
     assert.deepEqual(entity(admin, 'site').findById, { operation: 'site', idPath: ['id'] });
-    assert.ok(!JSON.stringify(member).includes('admin-ui:site'));
+    assert.ok(!names(member.operations).includes('site'));
   });
 });
