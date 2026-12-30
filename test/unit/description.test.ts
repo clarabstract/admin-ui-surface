@@ -65,6 +65,10 @@ describe('an operation', () => {
     assert.deepEqual(names(operation(admin, 'repaint').arguments), ['target', 'kind', 'expectedVersion', 'idempotencyKey']);
     assert.equal(operation(member, 'roomAt').description, 'One with more to give than an ID.');
   });
+  it('names the argument for the version of an edit, and none for anything else', () => {
+    assert.equal(operation(admin, 'repaint').versionArgument, 'expectedVersion');
+    for (const name of ['room', 'book', 'confirm']) assert.equal(operation(member, name).versionArgument, null, name);
+  });
   it('lists each aliased field with its type', () => {
     assert.deepEqual(operation(member, 'confirm').aliases, [{ type: 'Shut', field: 'by', responseKey: 'Shut_by' }]);
     assert.deepEqual(operation(member, 'room').aliases, []);

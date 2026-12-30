@@ -98,6 +98,7 @@ function prepare(service: ServiceDescription, source: OperationDescription, fiel
       document: source.responseDocument,
       aliases: aliasesIn(schema, source.responseDocument),
       arguments: field.args.map((argument) => inputField(argument, argumentsSchema, references.ofArgument(source, argument.name))),
+      versionArgument: source.versionArgument,
       argumentsSchema,
       returns: String(field.type),
       responseShape: source.responseShape,
