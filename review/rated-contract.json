@@ -1,0 +1,17 @@
+{
+  "names": [
+    "ADMIN_UI_PATHS",
+    "PAGE_FILE_LIMIT",
+    "SignInDetails",
+    "signInProblems",
+    "createAdminUiPage",
+    "AdminUiPage",
+    "createAdminUiSurface",
+    "AdminUiSurface",
+    "answerAdminRefusal",
+    "AdminRefusal",
+    "AdminDescription",
+    "AdminUiSetupError"
+  ],
+  "gone": null
+}
