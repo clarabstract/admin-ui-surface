@@ -58,6 +58,12 @@ type Query {
 type Mutation {
   confirm(id: ID!): BookingPayload! @effect(kind: WRITE, idempotent: true) @allow(roles: [MEMBER])
     @spec(performs: ["entities.booking.lifecycles.status.transitions.confirm", "entities.booking.lifecycles.status.transitions.reopen"])
+  confirmWithRoom(id: ID!): BookingPayload! @effect(kind: WRITE, idempotent: true) @allow(roles: [ADMIN])
+    @spec(creates: ["entities.room"], performs: ["entities.booking.lifecycles.status.transitions.confirm"])
+  confirmOnceWithRoom(id: ID!): BookingPayload! @effect(kind: WRITE) @allow(roles: [ADMIN])
+    @spec(creates: ["entities.room"], performs: ["entities.booking.lifecycles.status.transitions.confirm"])
+  confirmAgain(id: ID!): BookingPayload! @effect(kind: WRITE, idempotent: true) @allow(roles: [ADMIN])
+    @spec(performs: ["entities.booking.lifecycles.status.transitions.confirm"])
   sweep(id: ID!): BookingPayload! @effect(kind: WRITE) @allow(roles: [CLEANER])
     @spec(performs: ["entities.booking.lifecycles.status.transitions.run-out"])
   book(roomId: ID! @spec(path: "entities.booking.properties.room"), id: ID!, slot: Slot!): BookingPayload! @effect(kind: WRITE) @allow(roles: [MEMBER])

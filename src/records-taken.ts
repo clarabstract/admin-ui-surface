@@ -82,12 +82,14 @@ function entityReferredTo(service: ServiceDescription, refersTo: SpecItem | null
 }
 
 function allowedIn(service: ServiceDescription, operation: OperationDescription, entity: string): ActsOn['allowedIn'] {
+  // Where the transition has happened already, it can still create the record.
+  const alsoAfter = operation.idempotent && operation.creates.length > 0;
   const lifecycles = service.entities.find((e) => e.name === entity)?.lifecycles ?? [];
   return lifecycles.flatMap((lifecycle) => {
     const performed = new Set(operation.performs.filter((t) => t.entity === entity && t.lifecycle === lifecycle.name).map((t) => t.transition));
     if (performed.size === 0) return [];
-    const from = new Set(lifecycle.transitions.filter((t) => performed.has(t.name)).flatMap((t) => t.from));
-    return [{ lifecycle: lifecycle.name, states: lifecycle.states.map((s) => s.name).filter((name) => from.has(name)) }];
+    const allowed = new Set(lifecycle.transitions.filter((t) => performed.has(t.name)).flatMap((t) => (alsoAfter ? [...t.from, t.to] : t.from)));
+    return [{ lifecycle: lifecycle.name, states: lifecycle.states.map((s) => s.name).filter((name) => allowed.has(name)) }];
   });
 }
 

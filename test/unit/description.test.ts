@@ -23,8 +23,8 @@ const admin = forCaller(['ADMIN']);
 describe('what a caller is told of', () => {
   it('is the operations their roles and scopes allow, in schema order', () => {
     assert.deepEqual(names(member.operations), ['roomNamed', 'roomAt', 'room', 'roomAgain', 'bookings', 'booking', 'bookingOfRoom', 'bookingOfOther', 'confirm', 'book']);
-    assert.deepEqual(names(admin.operations), ['room', 'site', 'repaint', 'move', 'merge', 'removeMany']);
-    assert.deepEqual(names(forCaller(['ADMIN'], ['rooms:write', 'rooms:admin']).operations), ['repaint', 'move', 'merge', 'removeMany']);
+    assert.deepEqual(names(admin.operations), ['room', 'site', 'confirmWithRoom', 'confirmOnceWithRoom', 'confirmAgain', 'repaint', 'move', 'merge', 'removeMany']);
+    assert.deepEqual(names(forCaller(['ADMIN'], ['rooms:write', 'rooms:admin']).operations), ['confirmWithRoom', 'confirmOnceWithRoom', 'confirmAgain', 'repaint', 'move', 'merge', 'removeMany']);
     assert.deepEqual(names(forCaller(['ADMIN'], ['rooms:read', 'rooms:admin']).operations), ['room', 'site']);
   });
   it('counts, without the admin scope, only the roles marked for chat', () => {
@@ -98,6 +98,11 @@ describe('the record an operation acts on', () => {
   });
   it('gives the states its transitions leave from, in the lifecycle’s order', () => {
     assert.deepEqual(actsOn(member, 'confirm'), { entity: 'booking', idPath: ['id'], allowedIn: [{ lifecycle: 'status', states: ['requested', 'confirmed'] }] });
+  });
+  it('gives the states they lead to as well, only when it is idempotent and creates a record too', () => {
+    const states = (name: string) => actsOn(admin, name)!.allowedIn;
+    assert.deepEqual(states('confirmWithRoom'), [{ lifecycle: 'status', states: ['requested', 'confirmed'] }]);
+    for (const name of ['confirmOnceWithRoom', 'confirmAgain']) assert.deepEqual(states(name), [{ lifecycle: 'status', states: ['requested'] }], name);
   });
 });
 
